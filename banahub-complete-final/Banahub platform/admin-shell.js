@@ -25,7 +25,8 @@
     { id: 'deals', icon: 'rocket_launch', label: 'Deals', items: [
       { label: 'Capital Command Centre', icon: 'rocket_launch', tabs: [['os-capital', 'Overview'], ['os-cap-analytics', 'Analytics']] },
       { label: 'Deal Pipeline', icon: 'view_kanban', tabs: [['os-deals', 'Pipeline'], ['capital', 'Capital raises'], ['os-submissions', 'Member submissions']] },
-      'os-campaigns', 'os-meetings'] },
+      'os-campaigns', 'os-meetings',
+      { label: 'Client Workspaces', icon: 'workspaces', tabs: [['os-workspaces', 'Workspaces'], ['os-ws-campaigns', 'Managed campaigns'], ['os-ws-plans', 'Plans & access']] }] },
     { id: 'members', icon: 'group', label: 'Members', items: [
       ['users', 'Members'],
       { label: 'Membership', icon: 'card_membership', tabs: [['os-membership', 'Overview'], ['memberships', 'Sign-ups & subscriptions'], ['applications', 'Applications']] },

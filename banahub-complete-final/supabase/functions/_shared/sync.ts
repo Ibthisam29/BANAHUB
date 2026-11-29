@@ -1,5 +1,6 @@
 // Shared Stripe → Supabase sync logic (stripe-webhook + billing-admin).
 import { db, mrrOf, Stripe, stripe, ts } from "./stripe.ts";
+import { isWorkspaceSub, onWorkspaceInvoicePaid, syncWorkspaceSubscription } from "./workspace.ts";
 
 const PLAN_NAMES: Record<string, string> = { growth: "Growth", scale: "Scale" };
 export async function ceoId(): Promise<string | null> {
@@ -23,6 +24,8 @@ export const cid = (x: string | { id: string } | null | undefined) => (typeof x 
 
 // Mirror a Stripe subscription onto public.memberships (billing fields only)
 export async function syncSubscription(sub: Stripe.Subscription, deleted = false) {
+  // Paid Workspace subscriptions are billed separately and never change the member's membership
+  if (isWorkspaceSub(sub)) { await syncWorkspaceSubscription(sub, deleted); return null; }
   const customer = cid(sub.customer);
   const uid = await userIdFor(customer, sub.metadata);
   if (!uid) { console.warn("subscription without user", sub.id); return null; }
@@ -69,6 +72,7 @@ export async function onInvoicePaid(inv: Stripe.Invoice, opts: { tasks?: boolean
   if (chargeId) {
     try { const ch = await stripe.charges.retrieve(chargeId); method = ch.payment_method_details?.type === "paynow" ? "paynow" : ch.payment_method_details?.type || method; } catch (_) { /* keep */ }
   }
+  if (sub && isWorkspaceSub(sub)) { await onWorkspaceInvoicePaid(inv, sub, uid, method); return; }
   const periodEnd = ts(line?.period?.end ?? inv.period_end);
   // record the payment exactly once (unique on stripe_invoice_id)
   const { data: ins } = await db.from("transactions").upsert({

@@ -167,6 +167,7 @@
   /* ---------------- Agent control ---------------- */
   const AGENTS = [
     ['ben', 'Ben — chief of staff', 'Admin OS', 'AI assistant for you: briefs, deck review, readiness, market analysis, articles, actions.', 'smart_toy'],
+    ['readiness_agent', 'Capital Readiness Agent', 'Paid Workspaces · companies', 'Reads the deck, asks follow-up questions, drafts the Readiness Report and outreach openers (advisor review required). Uses the Claude API — off until set to Live.', 'speed'],
     ['pitch_founder', 'Practice your investor pitch', 'Members · companies', 'Voice role-play with an AI investor, then a scorecard.', 'mic'],
     ['pitch_lp', 'Practice your LP pitch', 'Members · fund managers', 'Voice role-play with an AI LP, then a scorecard.', 'record_voice_over'],
     ['deal_memo', 'Deal memo writer', 'Members', 'Drafts an investment memo from a data room.', 'description'],
@@ -184,7 +185,7 @@
           <span class="ag2-m">${health.ai ? 'Connected — Anthropic key accepted' : esc(health.aiReason || 'Not connected — check ANTHROPIC_API_KEY in Supabase → Edge Functions → Secrets')}</span><span style="flex:1"></span><button class="btn btn-ghost btn-sm" onclick="ag2Recheck()">Re-check</button></div>
           <div class="ag2-m" style="margin-top:6px">Live = available · Maintenance = visible but paused (sessions saved) · Coming soon = visible, can't start · Off = hidden from members. Changes apply immediately and are enforced on the server.</div></div>
         <div class="card" style="padding:0;overflow-x:auto"><table class="data-table"><thead><tr><th>Agent</th><th>Who sees it</th><th>Status</th><th>Message shown to users (optional)</th><th></th></tr></thead><tbody>
-        ${AGENTS.map(([k, n, who, d, ic]) => { const a = (X.ag.value || {})[k] || { status: 'live' }; const s0 = ST[a.status] || ST.live; return `<tr>
+        ${AGENTS.map(([k, n, who, d, ic]) => { const a = (X.ag.value || {})[k] || { status: k === 'readiness_agent' ? 'off' : 'live' }; const s0 = ST[a.status] || ST.live; return `<tr>
           <td><div class="ag2-row" style="flex-wrap:nowrap"><span class="material-symbols-outlined" style="color:#003527">${ic}</span><div><b>${esc(n)}</b><div class="ag2-m">${esc(d)}</div></div></div></td>
           <td class="ag2-m">${esc(who)}</td>
           <td><select class="f-input ag2-st" data-k="${k}" style="min-width:150px" onchange="this.style.color=({live:'#0a5c40',maintenance:'#7a5000',coming_soon:'#1d3d6b',off:'#5a5a5a'})[this.value]">${Object.entries(ST).map(([v, l]) => `<option value="${v}" ${a.status === v ? 'selected' : ''}>${l[0]}</option>`).join('')}</select>

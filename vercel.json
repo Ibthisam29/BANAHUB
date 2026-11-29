@@ -44,6 +44,14 @@
       "destination": "/dashboard.html"
     },
     {
+      "source": "/workspace",
+      "destination": "/workspace.html"
+    },
+    {
+      "source": "/workspace/:path*",
+      "destination": "/workspace.html"
+    },
+    {
       "source": "/admin",
       "destination": "/admin.html"
     },
@@ -186,6 +194,16 @@
     {
       "source": "/events-and-insights",
       "destination": "/insights",
+      "permanent": false
+    },
+    {
+      "source": "/admin/workspaces",
+      "destination": "/admin?panel=os-workspaces",
+      "permanent": false
+    },
+    {
+      "source": "/admin/campaigns",
+      "destination": "/admin?panel=os-ws-campaigns",
       "permanent": false
     }
   ],

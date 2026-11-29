@@ -1,6 +1,7 @@
 // BANAHUB Stripe webhook — the ONLY place payments are confirmed and access is granted.
 // Deploy with JWT verification OFF (Stripe calls it directly); the signature check below is the security boundary.
 // Endpoint: https://<project>.supabase.co/functions/v1/stripe-webhook
+// Paid Workspace subscriptions (metadata.product_family = workspace) are routed to _shared/workspace.ts.
 // Events: checkout.session.completed, checkout.session.expired, customer.subscription.created,
 //         customer.subscription.updated, customer.subscription.deleted, invoice.paid, invoice.payment_failed,
 //         invoice.overdue, invoice.created, invoice.finalized, invoice.updated, invoice.sent, invoice.voided,
@@ -9,12 +10,15 @@
 import { cryptoProvider, db, json, Stripe, stripe } from "../_shared/stripe.ts";
 import { cid, onInvoicePaid, syncSubscription, task, userIdFor } from "../_shared/sync.ts";
 import { mirrorInvoice } from "../_shared/invoices.ts";
+import { isWorkspaceSub, syncWorkspaceSubscription } from "../_shared/workspace.ts";
 
 const WEBHOOK_SECRET = Deno.env.get("STRIPE_WEBHOOK_SECRET") ?? "";
 
 async function onPaymentProblem(inv: Stripe.Invoice, kind: "failed" | "overdue") {
   const subId = cid(inv.subscription as string | Stripe.Subscription | null);
   if (!subId) return;
+  const s = await stripe.subscriptions.retrieve(subId).catch(() => null);
+  if (s && isWorkspaceSub(s)) { if (kind === "failed" || s.status === "past_due") await syncWorkspaceSubscription(s); return; }
   const uid = await userIdFor(cid(inv.customer as string | Stripe.Customer | null), null);
   if (!uid) return;
   const { data: m } = await db.from("memberships").select("access_until, payment_at_risk, plan_code").eq("user_id", uid).maybeSingle();
