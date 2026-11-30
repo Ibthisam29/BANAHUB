@@ -108,6 +108,9 @@
 .bh-crumb { font-size: .8rem; color: var(--bh-muted); margin-bottom: 18px; }
 .bh-crumb a { color: var(--bh-muted); text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 920px) { .bh-hero-grid { grid-template-columns: minmax(0, 1fr); } }
+/* Hero photo background (home) — deep-green overlay keeps text AA-legible */
+.bh-hero.dark.bh-hero-photo { background: linear-gradient(90deg, rgba(0,40,30,.94) 0%, rgba(0,40,30,.86) 50%, rgba(0,40,30,.72) 100%), url("assets/hero-banahub-office.webp") center 35% / cover no-repeat, var(--bh-deep); }
+@media (max-width: 920px) { .bh-hero.dark.bh-hero-photo { background: linear-gradient(180deg, rgba(0,40,30,.88) 0%, rgba(0,40,30,.94) 100%), url("assets/hero-banahub-office-1024.webp") center top / cover no-repeat, var(--bh-deep); } }
 
 /* Pathway selector */
 .bh-paths { background: #fff; border-radius: 14px; padding: 8px; box-shadow: 0 24px 60px rgba(0, 20, 14, .28); }
