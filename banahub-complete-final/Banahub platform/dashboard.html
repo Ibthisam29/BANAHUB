@@ -531,14 +531,14 @@ let _dashUser = null;
 (async function boot() {
   try {
     const sb = await window.getBanaSupabaseClient();
-    if(!sb){window.location.href='login.html';return;}
+    if(!sb){window.location.href='login.html?next='+encodeURIComponent(location.pathname+location.search);return;}
     const { data: { session } } = await sb.auth.getSession();
-    if(!session){window.location.href='login.html';return;}
+    if(!session){window.location.href='login.html?next='+encodeURIComponent(location.pathname+location.search);return;}
 
     const res = await fetch('/api/auth/me',{credentials:'include'});
-    if(!res.ok){window.location.href='login.html';return;}
+    if(!res.ok){window.location.href='login.html?next='+encodeURIComponent(location.pathname+location.search);return;}
     const {user} = await res.json();
-    if(!user){window.location.href='login.html';return;}
+    if(!user){window.location.href='login.html?next='+encodeURIComponent(location.pathname+location.search);return;}
     if(user.role==='admin'){window.location.href='admin.html';return;}
 
     _dashUser = user;
@@ -570,7 +570,7 @@ let _dashUser = null;
       document.getElementById('mob-toggle').style.display = window.innerWidth<=900?'flex':'none';
     });
 
-  } catch(e) { window.location.href='login.html'; }
+  } catch(e) { window.location.href='login.html?next='+encodeURIComponent(location.pathname+location.search); }
 })();
 
 // ── Overview stats ────────────────────────────────────────────────
@@ -812,7 +812,7 @@ async function savePrefs(){
 async function signOutEverywhere(){
   if(!confirm('Sign out of BANAHUB on every device?')) return;
   try{ const sb=await window.getBanaSupabaseClient(); await sb.auth.signOut({scope:'global'}); }catch(e){}
-  localStorage.removeItem('bana_user'); localStorage.removeItem('bana_access_token'); window.location.href='login.html';
+  localStorage.removeItem('bana_user'); localStorage.removeItem('bana_access_token'); window.location.href='login.html?next='+encodeURIComponent(location.pathname+location.search);
 }
 async function requestDeletion(){
   if(!confirm('Send a request to delete your BANAHUB account and personal data? The team will confirm by email.')) return;
@@ -829,7 +829,7 @@ async function signOut() {
   } catch(e){}
   localStorage.removeItem('bana_user');
   localStorage.removeItem('bana_access_token');
-  window.location.href='login.html';
+  window.location.href='login.html?next='+encodeURIComponent(location.pathname+location.search);
 }
 
 async function verifyLinkedIn(btn){

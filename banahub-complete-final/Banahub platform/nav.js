@@ -32,7 +32,7 @@
       '<div class="bh-drawer" id="bh-drawer">' + ITEMS.map(function (it) {
           return '<a class="item' + (isOn(it) ? ' on' : '') + '" href="' + it[2] + '">' + it[1].replace('&', '&amp;') + '<span class="material-symbols-outlined" aria-hidden="true">chevron_right</span></a>';
         }).join('') +
-        '<div class="bh-actions"><a href="/growth-plan.html" class="bh-btn bh-btn-primary">Discuss Your Growth Plan</a><a href="/capital-review.html" class="bh-btn bh-btn-secondary">Apply for Capital Review</a><a href="/investor-network.html" class="bh-btn bh-btn-secondary">Join Investor Network</a><a href="/login.html" class="bh-btn bh-btn-secondary">Member sign in</a></div>' +
+        '<div class="bh-actions"><a href="/growth-plan.html" class="bh-btn bh-btn-primary">Discuss Your Growth Plan</a><a href="/capital-review.html" class="bh-btn bh-btn-secondary">Apply for Capital Review</a><a href="/submit-raise" class="bh-btn bh-btn-secondary">Submit Your Raise</a><a href="/investor-network.html" class="bh-btn bh-btn-secondary">Join Investor Network</a><a href="/login.html" class="bh-btn bh-btn-secondary">Member sign in</a></div>' +
       '</div></header>';
     var btn = document.getElementById('bh-burger'), drawer = document.getElementById('bh-drawer');
     // The header uses backdrop-filter, which traps position:fixed children inside it (drawer would be clipped
@@ -67,7 +67,7 @@
         '<div class="bh-foot-top">' +
           '<div><div class="brand">BANAHUB</div><p style="margin-top:12px;max-width:340px">Singapore-based cross-border growth, market access and capital advisory for growth-stage companies, investors and ecosystem partners.</p>' +
           '<p style="margin-top:14px">Bana Private Limited<br/>UEN 201933473Z · Singapore<br/><a href="mailto:hello@banahub.com">hello@banahub.com</a></p></div>' +
-          '<div><h4>Companies</h4><ul><li><a href="/market-entry.html">Market Entry &amp; GTM</a></li><li><a href="/capital-access.html">Capital Access</a></li><li><a href="/growth-plan.html">Discuss Your Growth Plan</a></li><li><a href="/capital-review.html">Apply for Capital Review</a></li><li><a href="/readiness">Free Readiness Check</a></li></ul></div>' +
+          '<div><h4>Companies</h4><ul><li><a href="/market-entry.html">Market Entry &amp; GTM</a></li><li><a href="/capital-access.html">Capital Access</a></li><li><a href="/growth-plan.html">Discuss Your Growth Plan</a></li><li><a href="/capital-review.html">Apply for Capital Review</a></li><li><a href="/submit-raise">Submit Your Raise</a></li><li><a href="/readiness">Free Readiness Check</a></li></ul></div>' +
           '<div><h4>Investors</h4><ul><li><a href="/investors.html">For Investors</a></li><li><a href="/investor-network.html">Join Investor Network</a></li><li><a href="/growth-plan.html?focus=portfolio">Portfolio Advisory</a></li></ul></div>' +
           '<div><h4>Partners</h4><ul><li><a href="/partnerships.html">Strategic Partnerships</a></li><li><a href="/partnerships.html#partner-form">Propose a Collaboration</a></li><li><a href="/programs.html">Programmes</a></li><li><a href="/insights.html#events">Events</a></li></ul></div>' +
           '<div><h4>Company</h4><ul><li><a href="/about.html">About</a></li><li><a href="/insights.html">Insights</a></li><li><a href="/contact.html">Contact</a></li><li><a href="/membership.html">Membership</a></li><li><a href="/login.html">Member sign in</a></li></ul></div>' +
