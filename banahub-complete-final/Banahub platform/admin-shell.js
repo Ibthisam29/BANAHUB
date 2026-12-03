@@ -104,6 +104,19 @@
     const me = document.createElement('button'); me.type = 'button'; me.className = 'lk-me'; me.title = 'My profile';
     me.innerHTML = `<span class="lk-av">${esc(($('av-initial') || {}).textContent || 'A')}</span><span class="lk-tl">Me</span>`; me.onclick = () => go('profile');
     right.insertBefore(me, right.firstChild);
+    // switch to / preview the member-facing views (read-only for the member portal)
+    const sw = document.createElement('div'); sw.className = 'lk-sw';
+    sw.innerHTML = '<button type="button" class="lk-me" id="lk-sw-btn" aria-haspopup="menu" aria-expanded="false" title="Switch view"><span class="lk-ic"><span class="material-symbols-outlined">switch_account</span></span><span class="lk-tl">View as</span></button>' +
+      '<div class="lk-sw-menu" id="lk-sw-menu" role="menu" hidden>' +
+      '<a role="menuitem" href="/dashboard?preview=member" target="_blank" rel="noopener"><span class="material-symbols-outlined">badge</span><span><b>Member portal</b><small>Approved member · read-only preview</small></span></a>' +
+      '<a role="menuitem" href="/dashboard?preview=pending" target="_blank" rel="noopener"><span class="material-symbols-outlined">hourglass_top</span><span><b>Member portal — pending</b><small>What a new applicant sees · read-only</small></span></a>' +
+      '<a role="menuitem" href="/workspace" target="_blank" rel="noopener"><span class="material-symbols-outlined">workspaces</span><span><b>Client workspace</b><small>Use “View as: Paid / Free client” inside</small></span></a>' +
+      '<a role="menuitem" href="/" target="_blank" rel="noopener"><span class="material-symbols-outlined">public</span><span><b>Public website</b><small>banahub.com as visitors see it</small></span></a></div>';
+    right.insertBefore(sw, me);
+    const swb = sw.querySelector('#lk-sw-btn'), swm = sw.querySelector('#lk-sw-menu');
+    swb.onclick = (e) => { e.stopPropagation(); swm.hidden = !swm.hidden; swb.setAttribute('aria-expanded', String(!swm.hidden)); };
+    document.addEventListener('click', (e) => { if (!e.target.closest('.lk-sw')) { swm.hidden = true; swb.setAttribute('aria-expanded', 'false'); } });
+    swm.addEventListener('keydown', (e) => { if (e.key === 'Escape') { swm.hidden = true; swb.focus(); } });
 
     const nav2 = document.createElement('div'); nav2.id = 'lk-side'; nav2.className = 'lk-side';
     const hdr = side.querySelector('.sidebar-header'); hdr.after(nav2);

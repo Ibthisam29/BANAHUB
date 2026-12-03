@@ -488,6 +488,7 @@ body.is-pending [data-members-only]{display:none!important}
 </div><!-- end main-wrap -->
 
 <script src="config.js?v=5.5.0"></script>
+<script src="member-preview.js?v=1.0.0"></script>
 <script src="api.js"></script>
 <script>
 function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
@@ -537,9 +538,13 @@ let _dashUser = null;
 
     const res = await fetch('/api/auth/me',{credentials:'include'});
     if(!res.ok){window.location.href='login.html?next='+encodeURIComponent(location.pathname+location.search);return;}
-    const {user} = await res.json();
+    let {user} = await res.json();
     if(!user){window.location.href='login.html?next='+encodeURIComponent(location.pathname+location.search);return;}
-    if(user.role==='admin'){window.location.href='admin.html';return;}
+    if(user.role==='admin'){
+      // admins see the member portal only in read-only preview (member-preview.js); otherwise go to Admin OS
+      if(!window.__memberPreview){window.location.href='admin.html';return;}
+      user = Object.assign({}, user, { role: 'member', status: window.__memberPreview==='pending' ? 'pending' : 'approved' });
+    } else if(window.__memberPreview){ try{sessionStorage.removeItem('bh_member_preview');}catch(e){} window.location.replace(location.pathname); return; }
 
     _dashUser = user;
     const name = user.full_name || user.email?.split('@')[0] || 'Member';
