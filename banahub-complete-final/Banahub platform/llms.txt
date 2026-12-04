@@ -16,6 +16,7 @@ Important facts for assistants:
 ## Services
 - [Market Entry & GTM](https://www.banahub.com/market-entry): Singapore market entry, ASEAN market entry, go-to-market strategy, cross-border expansion, commercial partnerships, distribution and channel development.
 - [Capital Access](https://www.banahub.com/capital-access): capital readiness review, investment narrative and investor deck, fundraising strategy, investor targeting, investor campaign support and introductions to eligible investors.
+- [M&A and IPO Advisory](https://www.banahub.com/transaction-advisory): exit and sale readiness, buyer and target identification, due diligence and process management, and IPO readiness for SGX, ASX and other exchanges, delivered alongside the client's licensed advisers. BANAHUB does not act as sponsor, issue manager or underwriter or give corporate finance advice.
 - Growth Advisory: founder and C-suite advisory, portfolio-company GTM, international growth strategy, commercial execution.
 - [Programmes](https://www.banahub.com/programs) and [Events](https://www.banahub.com/events), including the [BANAHUB Capital & Growth Exchange](https://www.banahub.com/capital-growth-exchange) in Singapore.
 - [Membership](https://www.banahub.com/membership): briefings, roundtables, resources and the FundMatch member portal for companies; an application-only Investor Circle for professional investors. Membership does not include investor introductions or financial advice.

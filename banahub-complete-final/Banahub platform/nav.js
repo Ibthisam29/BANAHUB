@@ -10,8 +10,9 @@
     ['index', 'Home', '/index.html'],
     ['market-entry', 'Market Entry & GTM', '/market-entry.html'],
     ['capital-access', 'Capital Access', '/capital-access.html'],
+    ['transaction-advisory', 'M&A & IPO', '/transaction-advisory.html'],
     ['investors', 'Investors', '/investors.html'],
-    ['partnerships', 'Strategic Partnerships', '/partnerships.html'],
+    ['partnerships', 'Partnerships', '/partnerships.html'],
     ['insights', 'Insights & Events', '/insights.html', ['events', 'event', 'programs', 'capital-growth-exchange']],
     ['membership', 'Membership', '/membership.html', ['billing']],
     ['about', 'About', '/about.html'],
@@ -67,7 +68,7 @@
         '<div class="bh-foot-top">' +
           '<div><div class="brand">BANAHUB</div><p style="margin-top:12px;max-width:340px">Singapore-based cross-border growth, market access and capital advisory for growth-stage companies, investors and ecosystem partners.</p>' +
           '<p style="margin-top:14px">Bana Private Limited<br/>UEN 201933473Z · Singapore<br/><a href="mailto:hello@banahub.com">hello@banahub.com</a></p></div>' +
-          '<div><h4>Companies</h4><ul><li><a href="/market-entry.html">Market Entry &amp; GTM</a></li><li><a href="/capital-access.html">Capital Access</a></li><li><a href="/growth-plan.html">Discuss Your Growth Plan</a></li><li><a href="/capital-review.html">Apply for Capital Review</a></li><li><a href="/submit-raise">Submit Your Raise</a></li><li><a href="/readiness">Free Readiness Check</a></li></ul></div>' +
+          '<div><h4>Companies</h4><ul><li><a href="/market-entry.html">Market Entry &amp; GTM</a></li><li><a href="/capital-access.html">Capital Access</a></li><li><a href="/transaction-advisory.html">M&amp;A and IPO Advisory</a></li><li><a href="/growth-plan.html">Discuss Your Growth Plan</a></li><li><a href="/capital-review.html">Apply for Capital Review</a></li><li><a href="/submit-raise">Submit Your Raise</a></li><li><a href="/readiness">Free Readiness Check</a></li></ul></div>' +
           '<div><h4>Investors</h4><ul><li><a href="/investors.html">For Investors</a></li><li><a href="/investor-network.html">Join Investor Network</a></li><li><a href="/growth-plan.html?focus=portfolio">Portfolio Advisory</a></li></ul></div>' +
           '<div><h4>Partners</h4><ul><li><a href="/partnerships.html">Strategic Partnerships</a></li><li><a href="/partnerships.html#partner-form">Propose a Collaboration</a></li><li><a href="/programs.html">Programmes</a></li><li><a href="/insights.html#events">Events</a></li></ul></div>' +
           '<div><h4>Company</h4><ul><li><a href="/about.html">About</a></li><li><a href="/insights.html">Insights</a></li><li><a href="/contact.html">Contact</a></li><li><a href="/membership.html">Membership</a></li><li><a href="/login.html">Member sign in</a></li></ul></div>' +
@@ -77,6 +78,10 @@
       '</div></footer>';
   }
 
+  // interactive layer: scroll reveals, count-ups, tabbed showcases (public pages only)
+  if (!document.getElementById('bh-motion-js') && !/^\/(admin|dashboard|workspace)/.test(location.pathname)) {
+    var mo = document.createElement('script'); mo.id = 'bh-motion-js'; mo.src = '/bh-motion.js?v=1.0.0'; mo.defer = true; document.body.appendChild(mo);
+  }
   // growth layer: attribution, founding banner, newsletter, lead capture
   if (!document.getElementById('bh-growth-js') && !/^\/(admin|dashboard)/.test(location.pathname)) {
     var g = document.createElement('script'); g.id = 'bh-growth-js'; g.src = '/growth.js?v=1.0.0'; g.defer = true; document.body.appendChild(g);
