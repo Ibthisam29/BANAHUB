@@ -4,10 +4,32 @@
 import Stripe from "npm:stripe@17.4.0";
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
-export const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") ?? "", {
-  apiVersion: "2024-11-20.acacia",
-  httpClient: Stripe.createFetchHttpClient(),
-});
+// Created on first use, so a missing key never crashes the function at start-up (which broke CORS and hid the reason).
+export const STRIPE_KEY = (Deno.env.get("STRIPE_SECRET_KEY") ?? "").trim();
+let _stripe: Stripe | null = null;
+export class StripeNotConfigured extends Error { constructor() { super("Online payments are not connected yet (STRIPE_SECRET_KEY is missing)."); } }
+function client(): Stripe {
+  if (!STRIPE_KEY) throw new StripeNotConfigured();
+  return _stripe ??= new Stripe(STRIPE_KEY, { apiVersion: "2024-11-20.acacia", httpClient: Stripe.createFetchHttpClient() });
+}
+export const stripe = new Proxy({} as Stripe, { get: (_t, k) => (client() as unknown as Record<string | symbol, unknown>)[k] });
+
+// Can this account take payments right now? Cached for 5 minutes per function instance.
+let _ready: { at: number; v: { ok: boolean; card: boolean; paynow: boolean; reason?: string } } | null = null;
+export async function paymentsReady() {
+  if (_ready && Date.now() - _ready.at < 300_000) return _ready.v;
+  let v: { ok: boolean; card: boolean; paynow: boolean; reason?: string };
+  if (!STRIPE_KEY) v = { ok: false, card: false, paynow: false, reason: "not_configured" };
+  else {
+    try {
+      const a = await client().accounts.retrieve();
+      const caps = (a.capabilities || {}) as Record<string, string>;
+      v = { ok: !!a.charges_enabled, card: caps.card_payments === "active", paynow: caps.paynow_payments === "active", reason: a.charges_enabled ? undefined : "account_not_activated" };
+    } catch (e) { v = { ok: false, card: false, paynow: false, reason: "key_error: " + (e as Error).message }; }
+  }
+  _ready = { at: Date.now(), v };
+  return v;
+}
 export const cryptoProvider = Stripe.createSubtleCryptoProvider();
 export const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 export const SITE_URL = (Deno.env.get("SITE_URL") || "https://banahub.com").replace(/\/$/, "");

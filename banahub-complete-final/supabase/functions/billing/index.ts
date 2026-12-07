@@ -7,7 +7,7 @@
 //   { action: "summary" }  → membership + recent invoices (with pay links)  → { membership, invoices }
 // Prices are read from public.membership_plans (editable in Admin OS) — never from the browser.
 // Stripe Products / Prices are created on first use with stable lookup keys and stored as external IDs.
-import { db, json, round2, SITE_URL, Stripe, stripe } from "../_shared/stripe.ts";
+import { db, json, paymentsReady, StripeNotConfigured, round2, SITE_URL, Stripe, stripe } from "../_shared/stripe.ts";
 
 const ORIGINS = [SITE_URL, "https://banahub.com", "https://www.banahub.com"];
 const cors = (req: Request) => {
@@ -87,6 +87,26 @@ Deno.serve(async (req) => {
       const { data: plan } = await db.from("membership_plans").select("*").eq("code", String(body.plan || "")).eq("active", true).maybeSingle();
       if (!plan || !plan.self_service || plan.code === "free") throw new HttpError(400, "This plan cannot be purchased online");
       if (method === "paynow" && plan.currency.toUpperCase() !== "SGD") throw new HttpError(400, "PayNow is available for SGD plans only");
+
+      // Stripe must be connected and the account activated before any checkout can start.
+      const ready = await paymentsReady();
+      if (!ready.ok || (method === "card" && !ready.card) || (method === "paynow" && !ready.paynow)) {
+        if (ready.ok && method === "paynow" && ready.card) throw new HttpError(409, "PayNow is not switched on yet. Please pay by card for now, or contact hello@banahub.com for a PayNow invoice.", { code: "paynow_unavailable" });
+        if (ready.ok && method === "card" && ready.paynow) throw new HttpError(409, "Card payments are not switched on yet. Please choose PayNow.", { code: "card_unavailable" });
+        // log the request so the team can follow up with an invoice; never lose a paying member
+        const amount = period === "annual" ? plan.annual_price : plan.monthly_price;
+        const since = new Date(Date.now() - 6 * 3600_000).toISOString();
+        const { data: dup } = await db.from("enquiries").select("id").eq("type", "membership_payment").eq("email", user.email).gte("created_at", since).limit(1);
+        if (!dup?.length) {
+          await db.from("enquiries").insert({ type: "membership_payment", source: "membership_checkout", status: "new", priority: "high",
+            name: u?.full_name || null, email: user.email, company: u?.company_name || null, service: plan.name, title: `Membership payment: ${plan.name} (${period}, ${method})`,
+            message: `Tried to pay ${plan.currency} ${amount} ${period} by ${method}. Online checkout unavailable (${ready.reason}).`,
+            data: { user_id: user.id, plan_code: plan.code, period, method, amount, currency: plan.currency, reason: ready.reason } });
+          await db.from("admin_notifications").insert({ title: "Membership payment waiting", body: `${user.email} wants ${plan.name} (${period}, ${method}). Online checkout is not available: ${ready.reason}. Send an invoice or finish Stripe set-up.` });
+        }
+        console.error("checkout unavailable", ready.reason);
+        throw new HttpError(503, "Online payment is not available just yet. We have saved your request and the BANAHUB team will email you a payment link or invoice within one business day.", { code: "payments_unavailable", request_logged: true });
+      }
 
       // one paid subscription per member: changes go through the billing portal / BANAHUB team
       if (m?.stripe_subscription_id && ["active", "past_due", "pending_payment", "incomplete"].includes(m.status)) {
@@ -193,7 +213,7 @@ Deno.serve(async (req) => {
 
     if (body.action === "summary") {
       let invoices: unknown[] = [];
-      if (m?.stripe_customer_id) {
+      if (m?.stripe_customer_id && (await paymentsReady()).reason !== "not_configured") {
         const list = await stripe.invoices.list({ customer: m.stripe_customer_id, limit: 24 });
         invoices = list.data.filter((i) => i.status !== "draft").map((i) => ({
           id: i.id, number: i.number, status: i.status, total: round2((i.total || 0) / 100), amount_due: round2((i.amount_remaining || 0) / 100),
@@ -209,7 +229,7 @@ Deno.serve(async (req) => {
   } catch (e) {
     const err = e as HttpError & { raw?: { message?: string } };
     console.error("billing error", err?.message, err?.raw?.message);
-    const status = err instanceof HttpError ? err.status : 500;
-    return json({ error: status === 500 ? "Billing is temporarily unavailable. Please try again or contact BANAHUB." : err.message, ...(err.extra || {}) }, status, headers);
+    const status = err instanceof HttpError ? err.status : err instanceof StripeNotConfigured ? 503 : 500;
+    return json({ error: status === 500 ? "Billing is temporarily unavailable. Please try again or contact BANAHUB." : status === 503 && !(err instanceof HttpError) ? "Online payment is not available just yet. Please contact hello@banahub.com." : err.message, ...(err.extra || {}) }, status, headers);
   }
 });

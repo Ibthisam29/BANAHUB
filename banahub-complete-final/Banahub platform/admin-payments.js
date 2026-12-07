@@ -55,10 +55,12 @@
     const s = P.status;
     if (!s) return '<div class="pi-conn">Checking Stripe connection…</div>';
     if (s.error) return `<div class="pi-conn pi-bad"><b>Stripe check failed:</b> ${esc(s.error)}</div>`;
-    if (!s.configured) return '<div class="pi-conn pi-bad"><b>Stripe not connected.</b> Add <code>STRIPE_SECRET_KEY</code> in Supabase → Edge Functions → Secrets, then reload.</div>';
+    if (!s.configured) return '<div class="pi-conn pi-bad"><b>Stripe not connected — members cannot pay online.</b> Add <code>STRIPE_SECRET_KEY</code> (Stripe → Developers → API keys → Secret key) in <a href="https://supabase.com/dashboard/project/mfqdqisbryoepdpqebkb/functions/secrets" target="_blank" rel="noopener">Supabase → Edge Functions → Secrets</a>, then reload. Until then, payment attempts are saved in Enquiries (type: membership payment) so you can send an invoice.</div>';
     const bits = [`<span class="pi-pill ${s.mode === 'live' ? 'pi-live' : 'pi-test'}">${s.mode === 'live' ? 'LIVE' : 'TEST'} mode</span>`,
       s.key_error ? `<span class="pi-bad">Key error: ${esc(s.key_error)}</span>` : `${esc(s.name || s.account || '')} · ${esc((s.country || '').toUpperCase())} · ${esc((s.currency || '').toUpperCase())}`,
-      s.key_error ? '' : (s.charges_enabled ? '✓ Payments enabled' : '<span class="pi-bad">Payments not enabled yet — finish account activation in Stripe</span>'),
+      s.key_error ? '' : (s.charges_enabled ? '✓ Payments enabled' : '<span class="pi-bad">Payments not enabled yet — <a href="https://dashboard.stripe.com/account/onboarding" target="_blank" rel="noopener">finish account activation in Stripe</a></span>'),
+      s.key_error || !s.card ? '' : (s.card === 'active' ? '✓ Card' : `<span class="pi-bad">Card: ${esc(s.card)}</span>`),
+      s.key_error || !s.paynow ? '' : (s.paynow === 'active' ? '✓ PayNow' : `<span class="pi-bad">PayNow: ${esc(s.paynow)}</span> <a href="https://dashboard.stripe.com/settings/payment_methods" target="_blank" rel="noopener">turn on</a>`),
       s.webhook_secret ? (s.last_event ? `Last webhook ${fmtDT(s.last_event.received_at)}${s.last_event.error ? ' <span class="pi-bad">(error)</span>' : ''}` : 'Webhook ready — no events yet') : '<span class="pi-bad">STRIPE_WEBHOOK_SECRET missing</span>',
       s.sync && s.sync.last_run_at ? `Last sync ${fmtDT(s.sync.last_run_at)}${s.sync.last_ok === false ? ' <span class="pi-bad">(with errors)</span>' : ''}` : 'Never synced'];
     return `<div class="pi-conn ${s.key_error || !s.charges_enabled || !s.webhook_secret ? 'pi-warnbox' : ''}">${bits.filter(Boolean).join(' <span class="pi-dot">·</span> ')}</div>`;

@@ -98,7 +98,7 @@ Deno.serve(async (req) => {
       if (KEY) {
         try {
           const a = await stripe.accounts.retrieve();
-          Object.assign(out, { account: a.id, name: a.settings?.dashboard?.display_name || a.business_profile?.name, country: a.country, currency: a.default_currency, charges_enabled: a.charges_enabled, payouts_enabled: a.payouts_enabled, details_submitted: a.details_submitted });
+          Object.assign(out, { account: a.id, name: a.settings?.dashboard?.display_name || a.business_profile?.name, country: a.country, currency: a.default_currency, charges_enabled: a.charges_enabled, payouts_enabled: a.payouts_enabled, details_submitted: a.details_submitted, card: (a.capabilities as Record<string, string> | undefined)?.card_payments || null, paynow: (a.capabilities as Record<string, string> | undefined)?.paynow_payments || null, due: (a.requirements?.currently_due || []).length + (a.requirements?.past_due || []).length, disabled_reason: a.requirements?.disabled_reason || null });
         } catch (e) { out.key_error = (e as Error).message; }
       }
       const { data: ev } = await db.from("stripe_events").select("type, received_at, processed_at, error, livemode").order("received_at", { ascending: false }).limit(1);
