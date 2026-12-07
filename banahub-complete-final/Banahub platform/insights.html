@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Manrope:wght@400;500;600;700;800&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="site.css"/>
-<link rel="stylesheet" href="bh.css?v=4.4.0"/>
+<link rel="stylesheet" href="bh.css?v=4.5.0"/>
 <!--seo:start-->
 <meta name="description" content="Practical perspectives on market entry, go-to-market and capital readiness in Singapore and ASEAN, and upcoming BANAHUB sessions."/>
 <link rel="canonical" href="https://www.banahub.com/insights"/>
@@ -40,11 +40,15 @@
   <div class="bh-wrap">
     <div id="article-view" hidden></div>
     <div id="feed-view">
-      <div class="bh-tabs" role="tablist">
-        <button type="button" role="tab" data-tab="all" class="on" aria-selected="true">All</button>
-        <button type="button" role="tab" data-tab="events" aria-selected="false">Upcoming events</button>
-        <button type="button" role="tab" data-tab="insights" aria-selected="false">Insights</button>
-        <button type="button" role="tab" data-tab="past" aria-selected="false">Past events</button>
+      <div id="feed-spot" hidden></div>
+      <div class="bh-feed-bar">
+        <div class="bh-tabs" role="tablist">
+          <button type="button" role="tab" data-tab="all" class="on" aria-selected="true">All</button>
+          <button type="button" role="tab" data-tab="events" aria-selected="false">Upcoming events</button>
+          <button type="button" role="tab" data-tab="insights" aria-selected="false">Insights</button>
+          <button type="button" role="tab" data-tab="past" aria-selected="false">Past events</button>
+        </div>
+        <label class="bh-feed-q"><span class="material-symbols-outlined" aria-hidden="true">search</span><input id="feed-q" type="search" placeholder="Search events and insights" aria-label="Search events and insights" autocomplete="off"/></label>
       </div>
       <div class="bh-feed" id="feed-list" aria-live="polite"><div class="bh-empty">Loading…</div></div>
     </div>
@@ -63,6 +67,6 @@
 <div id="site-footer"></div>
 <script src="config.js?v=5.5.0"></script>
 <script src="nav.js?v=4.4.0"></script>
-<script src="feed.js?v=4.2.0"></script>
+<script src="feed.js?v=4.5.0"></script>
 </body>
 </html>

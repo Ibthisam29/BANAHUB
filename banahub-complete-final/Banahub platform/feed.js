@@ -9,21 +9,49 @@
   function plain(html) { var d = document.createElement('div'); d.innerHTML = String(html || '').replace(/<(script|style)[\s\S]*?<\/\1>/gi, ''); return (d.textContent || '').replace(/\s+/g, ' ').trim(); }
   function dateBlock(d) { return '<div class="bh-date" aria-hidden="true"><div class="m">' + esc(fmt(d, { month: 'short' }).toUpperCase()) + '</div><div class="d">' + esc(new Date(d).getDate()) + '</div></div>'; }
 
+  function firstImg(html) { var m = String(html || '').match(/<img[^>]+src=["'](https:[^"']+)["']/i); return m ? m[1] : null; }
+  function okImg(u) { return u && /^https:\/\//i.test(u) ? u : null; }
+  function media(img, icon, alt) {
+    return '<div class="bh-fm' + (img ? '' : ' ph') + '">' + (img ? '<img src="' + esc(img) + '" alt="' + esc(alt || '') + '" loading="lazy" decoding="async" onerror="this.parentNode.classList.add(\'ph\');this.remove()"/>' : '') +
+      '<span class="material-symbols-outlined" aria-hidden="true">' + icon + '</span></div>';
+  }
   function eventItem(e, past) {
-    var meta = [fmt(e.event_date, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }), e.type, e.format, e.location].filter(Boolean).map(esc).join(' · ');
-    var x = plain(e.description).slice(0, 180);
-    return '<a class="bh-item" href="' + esc(eventHref(e)) + '">' + dateBlock(e.event_date) +
-      '<div><div class="meta" style="margin:0 0 4px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:.7rem;color:var(--bh-em-2)">' + (past ? 'Past event' : 'Event') + '</div><h3 class="bh-h3">' + esc(e.title) + '</h3><div class="meta">' + meta + '</div>' + (x ? '<p class="x">' + esc(x) + (x.length >= 180 ? '…' : '') + '</p>' : '') + '</div>' +
+    var meta = [fmt(e.event_date, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }), e.format, e.location].filter(Boolean).map(esc).join(' · ');
+    var x = plain(e.description).slice(0, 170);
+    return '<a class="bh-item bh-fi" href="' + esc(eventHref(e)) + '">' + dateBlock(e.event_date) + media(okImg(e.cover_image), 'event', e.title) +
+      '<div class="bh-fb"><div class="bh-ft"><span class="k ' + (past ? 'past' : 'ev') + '">' + (past ? 'Past event' : 'Event') + '</span>' + (e.type ? '<span>' + esc(e.type) + '</span>' : '') + (e.invite_only ? '<span class="inv">Invite only</span>' : '') + '</div>' +
+      '<h3 class="bh-h3">' + esc(e.title) + '</h3><div class="meta">' + meta + '</div>' + (x ? '<p class="x">' + esc(x) + (x.length >= 170 ? '…' : '') + '</p>' : '') + '</div>' +
       '<span class="bh-link">' + (past ? 'View' : 'Details') + ' <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></span></a>';
   }
   function articleItem(a) {
     var d = a.publish_date || a.created_at;
-    var x = (a.meta_description || plain(a.body)).slice(0, 200);
-    return '<a class="bh-item" href="/insights/' + encodeURIComponent(artKey(a)) + '">' + dateBlock(d) +
-      '<div><div class="meta" style="margin:0 0 4px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:.7rem;color:var(--bh-gold-ink)">' + esc(a.category || 'Insight') + '</div><h3 class="bh-h3">' + esc(a.title) + '</h3>' +
-      '<div class="meta">' + [fmt(d, { day: 'numeric', month: 'long', year: 'numeric' }), a.author_name].filter(Boolean).map(esc).join(' · ') + '</div>' + (x ? '<p class="x">' + esc(x) + (x.length >= 200 ? '…' : '') + '</p>' : '') + '</div>' +
+    var x = (a.meta_description || plain(a.body)).slice(0, 190);
+    return '<a class="bh-item bh-fi" href="/insights/' + encodeURIComponent(artKey(a)) + '">' + dateBlock(d) + media(okImg(a.cover_image) || firstImg(a.body), 'article', a.title) +
+      '<div class="bh-fb"><div class="bh-ft"><span class="k in">' + esc(a.category || 'Insight') + '</span>' + (a.author_name ? '<span>' + esc(a.author_name) + '</span>' : '') + '</div><h3 class="bh-h3">' + esc(a.title) + '</h3>' +
+      '<div class="meta">' + esc(fmt(d, { day: 'numeric', month: 'long', year: 'numeric' })) + '</div>' + (x ? '<p class="x">' + esc(x) + (x.length >= 190 ? '…' : '') + '</p>' : '') + '</div>' +
       '<span class="bh-link">Read <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></span></a>';
   }
+  function cta(e) {
+    if (e.invite_only) return '<a class="bh-btn bh-btn-primary" href="mailto:hello@banahub.com?subject=' + encodeURIComponent('Invite request: ' + e.title) + '">Request an invitation</a>';
+    if (e.luma_url && /^https:/.test(e.luma_url)) return '<a class="bh-btn bh-btn-primary" href="' + esc(e.luma_url) + '" target="_blank" rel="noopener">RSVP on Luma</a>';
+    if (e.registration_url && /^https:/.test(e.registration_url)) return '<a class="bh-btn bh-btn-primary" href="' + esc(e.registration_url) + '" target="_blank" rel="noopener">Register</a>';
+    return '';
+  }
+  // Large "next event" card: image beside the date and details
+  function spotlight(e) {
+    var d = new Date(e.event_date), img = okImg(e.cover_image), x = plain(e.description).slice(0, 260);
+    var time = ''; try { time = d.toLocaleTimeString('en-SG', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Singapore' }) + ' SGT'; } catch (er) {}
+    return '<article class="bh-spot-ev">' +
+      '<a class="bh-spot-img' + (img ? '' : ' ph') + '" href="' + esc(eventHref(e)) + '" aria-label="' + esc(e.title) + '">' + (img ? '<img src="' + esc(img) + '" alt="' + esc(e.title) + '" loading="lazy" onerror="this.parentNode.classList.add(\'ph\');this.remove()"/>' : '') + '<span class="material-symbols-outlined" aria-hidden="true">event</span></a>' +
+      '<div class="bh-spot-body"><div class="bh-spot-top"><div class="bh-date big" aria-hidden="true"><div class="m">' + esc(fmt(d, { month: 'short' }).toUpperCase()) + '</div><div class="d">' + d.getDate() + '</div><div class="y">' + d.getFullYear() + '</div></div>' +
+      '<div><span class="bh-eyebrow">' + esc(e.featured ? 'Featured event' : 'Next event') + (e.type ? ' · ' + esc(e.type) : '') + '</span><h2 class="bh-h2"><a href="' + esc(eventHref(e)) + '">' + esc(e.title) + '</a></h2></div></div>' +
+      '<ul class="bh-spot-meta"><li><span class="material-symbols-outlined" aria-hidden="true">calendar_month</span>' + esc(fmt(e.event_date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })) + (time ? ' · ' + esc(time) : '') + '</li>' +
+      (e.location ? '<li><span class="material-symbols-outlined" aria-hidden="true">location_on</span>' + esc(e.location) + '</li>' : '') +
+      (e.format ? '<li><span class="material-symbols-outlined" aria-hidden="true">groups</span>' + esc(e.format) + '</li>' : '') + '</ul>' +
+      (x ? '<p class="bh-spot-x">' + esc(x) + (x.length >= 260 ? '…' : '') + '</p>' : '') +
+      '<div class="bh-actions">' + cta(e) + '<a class="bh-btn bh-btn-secondary" href="' + esc(eventHref(e)) + '">Event details</a></div></div></article>';
+  }
+  window.BHFeed = { load: function () { return load(); }, eventItem: eventItem, articleItem: articleItem, spotlight: spotlight, cta: cta, eventHref: eventHref, media: media, esc: esc, fmt: fmt, plain: plain };
 
   // Safe article body: whitelist tags + attributes
   var OK = /^(P|BR|STRONG|EM|B|I|U|UL|OL|LI|H2|H3|H4|BLOCKQUOTE|A|IMG|FIGURE|FIGCAPTION|HR|SPAN|TABLE|THEAD|TBODY|TR|TH|TD|CODE|PRE|SUB|SUP)$/;
@@ -90,17 +118,26 @@
         '<div class="body">' + safeBody(a.body) + '</div></article>';
       return;
     }
-    var tabs = document.querySelectorAll('[data-tab]');
+    var tabs = document.querySelectorAll('[data-tab]'), spot = document.getElementById('feed-spot'), qIn = document.getElementById('feed-q'), cur = 'all';
+    var lead = d.upcoming.find(function (e) { return e.featured; }) || d.upcoming[0];
+    function match(o) { var v = (qIn && qIn.value || '').trim().toLowerCase(); return !v || [o.title, o.location, o.type, o.category, plain(o.description || o.meta_description || '')].join(' ').toLowerCase().indexOf(v) >= 0; }
     function render(t) {
+      cur = t;
+      var filtering = !!(qIn && qIn.value.trim());
+      if (spot) { spot.hidden = !(lead && (t === 'all' || t === 'events') && !filtering); spot.innerHTML = spot.hidden ? '' : spotlight(lead); }
       tabs.forEach(function (b) { var on = b.getAttribute('data-tab') === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
-      var items = t === 'events' ? d.upcoming.map(function (e) { return eventItem(e); })
-        : t === 'insights' ? d.articles.map(articleItem)
-        : t === 'past' ? d.past.map(function (e) { return eventItem(e, true); })
-        : d.upcoming.map(function (e) { return eventItem(e); }).concat(d.articles.map(articleItem));
+      var up = d.upcoming.filter(match).filter(function (e) { return filtering || !(spot && lead && e === lead); });
+      var items = t === 'events' ? up.map(function (e) { return eventItem(e); })
+        : t === 'insights' ? d.articles.filter(match).map(articleItem)
+        : t === 'past' ? d.past.filter(match).map(function (e) { return eventItem(e, true); })
+        : up.map(function (e) { return eventItem(e); }).concat(d.articles.filter(match).map(articleItem), d.past.filter(match).slice(0, 3).map(function (e) { return eventItem(e, true); }));
+      if (!items.length && filtering) { list.innerHTML = '<div class="bh-empty">Nothing matches “' + esc(qIn.value.trim()) + '”.</div>'; return; }
+      if (!items.length && t !== 'past' && spot && !spot.hidden) { list.innerHTML = ''; return; }
       var empty = { events: 'No upcoming events are scheduled. Join the investor network or propose a collaboration to hear about future sessions.', insights: 'No insights published yet.', past: 'No past events to show.', all: 'Nothing published yet. Check back soon.' }[t];
       list.innerHTML = items.length ? items.join('') : '<div class="bh-empty">' + esc(empty) + '</div>';
     }
     tabs.forEach(function (b) { b.addEventListener('click', function () { render(b.getAttribute('data-tab')); history.replaceState(null, '', b.getAttribute('data-tab') === 'all' ? location.pathname : '#' + b.getAttribute('data-tab')); }); });
+    if (qIn) { var tm; qIn.addEventListener('input', function () { clearTimeout(tm); tm = setTimeout(function () { render(cur); }, 150); }); }
     var h = location.hash.replace('#', '');
     render(['events', 'insights', 'past'].indexOf(h) >= 0 ? h : 'all');
   }

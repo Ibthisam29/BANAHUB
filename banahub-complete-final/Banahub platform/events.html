@@ -1,31 +1,15 @@
 <!DOCTYPE html>
-<html lang="en" class="light">
-
+<html lang="en-SG">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Events — Investor &amp; Founder Sessions in Singapore | BANAHUB</title>
-
-  <link rel="icon" type="image/x-icon" href="favicon.ico" />
-  <link rel="icon" type="image/png" sizes="512x512" href="logo-icon-512.png" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-
-  <link rel="stylesheet" href="./output.css" />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Manrope:wght@300;400;500;600;700&family=Material+Symbols+Outlined:wght,FILL@400,0&display=swap"
-    rel="stylesheet" />
-
-  <style>
-    *, *::before, *::after { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
-    body { font-family: 'Manrope', system-ui, sans-serif; }
-    .glass { background: rgba(250,249,245,.72); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-bottom: 1px solid rgba(191,201,195,.3); }
-    .font-display { font-family: 'Newsreader', Georgia, serif; }
-    .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; vertical-align: middle; }
-    .ev-card { transition: transform .2s ease, box-shadow .2s ease; }
-    .ev-card:hover { transform: translateY(-4px); box-shadow: 0 12px 32px rgba(0,53,39,.12); }
-    .skyline-mark { background: linear-gradient(135deg, #003527 0%, #262e42 100%); }
-  </style>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Events — Investor &amp; Founder Sessions in Singapore | BANAHUB</title>
+<meta name="theme-color" content="#00281e"/>
+<link rel="icon" href="favicon.ico"/><link rel="icon" type="image/png" sizes="512x512" href="logo-icon-512.png"/><link rel="apple-touch-icon" href="apple-touch-icon.png"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Manrope:wght@400;500;600;700;800&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="site.css"/>
+<link rel="stylesheet" href="bh.css?v=4.5.0"/>
 <!--seo:start-->
 <meta name="description" content="Roundtables, briefings, investor sessions and the BANAHUB Capital &amp; Growth Exchange for founders, investors and partners in Singapore and ASEAN."/>
 <link rel="canonical" href="https://www.banahub.com/events"/>
@@ -38,212 +22,98 @@
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://www.banahub.com/#organization", "name": "BANAHUB", "url": "https://www.banahub.com/"}, {"@type": "WebPage", "@id": "https://www.banahub.com/events#webpage", "url": "https://www.banahub.com/events", "name": "Events — Investor & Founder Sessions in Singapore | BANAHUB", "description": "Roundtables, briefings, investor sessions and the BANAHUB Capital & Growth Exchange for founders, investors and partners in Singapore and ASEAN.", "isPartOf": {"@id": "https://www.banahub.com/#website"}, "about": {"@id": "https://www.banahub.com/#organization"}, "inLanguage": "en-SG", "primaryImageOfPage": "https://www.banahub.com/og-image.png"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://www.banahub.com/"}, {"@type": "ListItem", "position": 2, "name": "Events", "item": "https://www.banahub.com/events"}]}]}</script>
 <!--seo:end-->
 </head>
+<body>
+<a href="#main" class="bh-skip">Skip to content</a>
+<div id="site-nav"></div>
+<main id="main">
+<section class="bh-hero" style="padding-bottom:40px">
+  <div class="bh-wrap">
+    <div class="bh-crumb"><a href="index.html">Home</a> / <a href="insights.html">Insights &amp; Events</a> / Events</div>
+    <span class="bh-eyebrow">Events</span>
+    <h1 class="bh-h1" style="max-width:860px">Roundtables, briefings and investor sessions</h1>
+    <p class="bh-lead" style="max-width:720px">Small-format sessions on market entry, go-to-market and capital readiness in Singapore and ASEAN, run with partners.</p>
+  </div>
+</section>
 
-<body class="bg-background text-on-surface antialiased">
+<section class="bh-sec" style="padding-top:32px">
+  <div class="bh-wrap">
+    <div id="ev-spot" hidden></div>
+    <div class="bh-head" style="margin-top:8px"><h2 class="bh-h2">Upcoming events</h2></div>
+    <div class="bh-feed" id="ev-up" aria-live="polite"><div class="bh-empty">Loading…</div></div>
+  </div>
+</section>
 
-  <!-- NAV (same as index.html) -->
-  <div id="site-nav"></div>
+<section class="bh-sec alt" id="ev-past-wrap" hidden>
+  <div class="bh-wrap">
+    <div class="bh-head"><h2 class="bh-h2">Past events</h2><p class="bh-lead">Highlights from previous sessions.</p></div>
+    <div class="bh-ev-grid" id="ev-past"></div>
+  </div>
+</section>
 
-  <main>
+<section class="bh-sec" id="sp-wrap" hidden>
+  <div class="bh-wrap">
+    <div class="bh-head"><span class="bh-eyebrow">Partner with us</span><h2 class="bh-h2">Sponsorship opportunities</h2><p class="bh-lead">Virtual and in-person sponsorship, speaking slots and booth space at BANAHUB events.</p></div>
+    <div class="bh-g3" id="sp-grid"></div>
+  </div>
+</section>
 
-    <!-- HERO -->
-    <section class="relative py-20 px-10 max-w-container-max mx-auto text-center">
-      <p class="font-sans font-bold text-label-caps text-secondary tracking-widest mb-4">INSIGHTS &amp; EVENTS</p>
-      <h1 class="font-display font-semibold text-display-md text-primary max-w-3xl mx-auto leading-tight">Events</h1>
-      <p class="font-sans text-body-lg text-on-surface-variant mt-5 max-w-xl mx-auto">
-        Roundtables, briefings and programmes on market entry, go-to-market and capital readiness in Singapore and ASEAN.
-      </p>
-    </section>
-
-    <!-- FEATURED EVENT (populated by JS if a featured event exists) -->
-    <section id="featured-wrap" class="hidden px-10 max-w-container-max mx-auto mb-16">
-      <div id="featured-event" class="rounded-xl overflow-hidden shadow-card-hover"></div>
-    </section>
-
-    <!-- EVENTS GRID -->
-    <section class="px-10 max-w-container-max mx-auto pb-24">
-      <h2 class="font-display font-semibold text-headline-lg text-primary mb-8">Upcoming & Past Events</h2>
-      <div id="events-grid" class="grid grid-cols-1 md:grid-cols-3 gap-8">
-        <div class="col-span-full text-center py-16 text-on-surface-variant font-sans">Loading events…</div>
-      </div>
-    </section>
-
-    <!-- SPONSORSHIP OPPORTUNITIES -->
-    <section id="sponsorship-wrap" class="hidden px-10 max-w-container-max mx-auto pb-24">
-      <h2 class="font-display font-semibold text-headline-lg text-primary mb-3">Sponsorship Opportunities</h2>
-      <p class="font-sans text-body-md text-on-surface-variant mb-8 max-w-2xl">Partner with BANAHUB's events — virtual and in-person sponsorship, speaking slots, and booth space.</p>
-      <div id="sponsorship-grid" class="grid grid-cols-1 md:grid-cols-3 gap-6"></div>
-    </section>
-
-  </main>
-
-  <!-- FOOTER (same as index.html) -->
-  <div id="site-footer"></div>
-
-  <script src="config.js?v=5.5.0"></script>
-  <script src="nav.js?v=4.4.0"></script>
-  <script src="api.js"></script>
-  <script>
-
-    function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-    function fmtDate(d) { if(!d) return 'Date TBD'; return new Date(d).toLocaleDateString('en-SG',{day:'numeric',month:'long',year:'numeric'}); }
-
-    function videoEmbedUrl(url) {
-      if (!url) return null;
-      const yt = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]+)/);
-      if (yt) return `https://www.youtube.com/embed/${yt[1]}`;
-      const vm = url.match(/vimeo\.com\/(\d+)/);
-      if (vm) return `https://player.vimeo.com/video/${vm[1]}`;
-      return null; // direct video file or unrecognized — handled separately
-    }
-
-    function eventUrl(e) { return (e.page_url && /^\/[a-z0-9\-\/]*$/i.test(e.page_url)) ? e.page_url : ('/events/' + encodeURIComponent(e.slug || e.id)); }
-
-    function renderFeatured(e) {
-      const wrap = document.getElementById('featured-wrap');
-      const el = document.getElementById('featured-event');
-      wrap.classList.remove('hidden');
-      const embedUrl = videoEmbedUrl(e.video_url);
-      const videoBlock = e.video_url
-        ? (embedUrl
-            ? `<div class="relative z-10 mt-6 rounded-lg overflow-hidden" style="aspect-ratio:16/9;max-width:640px"><iframe src="${esc(embedUrl)}" class="w-full h-full" frameborder="0" allowfullscreen></iframe></div>`
-            : `<video src="${esc(e.video_url)}" controls class="relative z-10 mt-6 rounded-lg max-w-full" style="max-width:640px"></video>`)
-        : '';
-      el.innerHTML = `
-        <div class="relative min-h-[420px] flex items-end skyline-mark p-10 md:p-14">
-          ${e.cover_image ? `<img src="${esc(e.cover_image)}" alt="${esc(e.title)}" class="absolute inset-0 w-full h-full object-cover opacity-40"/>` : ''}
-          <div class="relative z-10 text-white max-w-2xl">
-            <p class="font-sans font-bold text-label-caps tracking-widest mb-3" style="color:#ffffff">${esc(e.type || 'Featured Event')} · Applications Open</p>
-            <h2 class="font-display font-semibold text-display-sm md:text-display-md leading-tight mb-4"><a href="${esc(eventUrl(e))}" class="hover:underline">${esc(e.title)}</a></h2>
-            <p class="font-sans text-body-lg opacity-90 mb-6">${esc(e.location || 'Singapore')} · ${fmtDate(e.event_date)}</p>
-            <p class="font-sans text-body-md opacity-80 mb-8 max-w-xl">${esc(e.description || '')}</p>
-            ${videoBlock}
-            <div class="flex flex-wrap gap-3">
-              ${e.invite_only
-                ? `<a href="mailto:hello@banahub.com?subject=${encodeURIComponent('Invite request: '+e.title)}" class="bg-secondary-container text-on-surface px-6 py-3 rounded font-sans font-semibold text-body-md hover:opacity-90 transition-opacity">Invite Only — Request Access</a>`
-                : e.luma_url
-                ? `<a href="${esc(e.luma_url)}" target="_blank" class="bg-secondary-container text-on-surface px-6 py-3 rounded font-sans font-semibold text-body-md hover:opacity-90 transition-opacity">RSVP on Luma</a>`
-                : e.price_amount > 0
-                ? `<button onclick="startCheckout('event','${e.id}',this)" class="bg-secondary-container text-on-surface px-6 py-3 rounded font-sans font-semibold text-body-md hover:opacity-90 transition-opacity">Register — ${esc(e.currency||'SGD')} $${Number(e.price_amount).toLocaleString()}</button>`
-                : (e.registration_url ? `<a href="${esc(e.registration_url)}" target="_blank" class="bg-secondary-container text-on-surface px-6 py-3 rounded font-sans font-semibold text-body-md hover:opacity-90 transition-opacity">Apply to Participate</a>` : '')}
-              <a href="${esc(eventUrl(e))}" class="border border-white/40 text-white px-6 py-3 rounded font-sans font-semibold text-body-md hover:bg-white/10 transition-colors">Event Details</a>
-              <a href="mailto:hello@banahub.com" class="border border-white/40 text-white px-6 py-3 rounded font-sans font-semibold text-body-md hover:bg-white/10 transition-colors">Enquire</a>
-            </div>
-          </div>
-        </div>`;
-    }
-
-    function eventCard(e) {
-      const cover = e.cover_image ? `background-image:url('${esc(e.cover_image)}');background-size:cover;background-position:center;` : '';
-      const priceLine = e.price_amount > 0 ? `${esc(e.currency||'SGD')} $${Number(e.price_amount).toLocaleString()}` : 'Free';
-      let cta;
-      if (e.invite_only) {
-        cta = `<a href="mailto:hello@banahub.com?subject=${encodeURIComponent('Invite request: '+e.title)}" class="block text-center border border-primary text-primary px-4 py-2.5 rounded font-sans font-semibold text-body-md hover:bg-primary hover:text-on-primary transition-colors">Invite Only — Request Access</a>`;
-      } else if (e.luma_url) {
-        cta = `<a href="${esc(e.luma_url)}" target="_blank" class="block text-center bg-primary text-on-primary px-4 py-2.5 rounded font-sans font-semibold text-body-md hover:bg-primary-container transition-colors">RSVP on Luma</a>`;
-      } else if (e.price_amount > 0) {
-        cta = `<button onclick="startCheckout('event','${e.id}',this)" class="w-full bg-primary text-on-primary px-4 py-2.5 rounded font-sans font-semibold text-body-md hover:bg-primary-container transition-colors">Register</button>`;
-      } else if (e.registration_url) {
-        cta = `<a href="${esc(e.registration_url)}" target="_blank" class="block text-center bg-primary text-on-primary px-4 py-2.5 rounded font-sans font-semibold text-body-md hover:bg-primary-container transition-colors">Register</a>`;
-      } else { cta = ''; }
-      return `
-        <div class="ev-card rounded-xl overflow-hidden border border-outline-variant bg-surface-container-lowest">
-          <div class="h-40 skyline-mark flex items-center justify-center" style="${cover}">
-            ${e.cover_image ? '' : `<span class="material-symbols-outlined text-white text-5xl opacity-60">event</span>`}
-          </div>
-          <div class="p-6">
-            <div class="flex items-center gap-2 mb-2">
-              <p class="font-sans text-label-sm text-secondary font-bold tracking-widest">${esc((e.type||'EVENT').toUpperCase())}</p>
-              ${e.invite_only ? `<span class="text-body-sm font-sans px-2 py-0.5 rounded-full" style="background:#ffffff;color:#1b1c1a;border:1px solid rgba(0,53,39,0.18)">Invite Only</span>` : ''}
-            </div>
-            <h3 class="font-display font-semibold text-headline-sm text-primary mb-2"><a href="${esc(eventUrl(e))}" class="hover:underline">${esc(e.title)}</a></h3>
-            <p class="font-sans text-body-sm text-on-surface-variant mb-1">${esc(e.location || 'Location TBD')}</p>
-            <p class="font-sans text-body-sm text-primary mb-2">${fmtDate(e.event_date)}</p>
-            ${e.description ? `<p class="font-sans text-body-sm text-on-surface-variant mb-3" style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">${esc(e.description)}</p>` : ''}
-            <p class="font-sans text-headline-sm font-display text-primary mb-4">${priceLine}</p>
-            ${cta}
-            <a href="${esc(eventUrl(e))}" class="block text-center mt-2 font-sans font-semibold text-body-sm text-primary hover:underline">View event details →</a>
-          </div>
-        </div>`;
-    }
-
-    async function startCheckout(itemType, itemId, btn) {
-      const original = btn.textContent;
-      btn.disabled = true; btn.textContent = 'Redirecting to secure checkout…';
-      try {
-        await window.api.checkout(itemType, itemId);
-      } catch (err) {
-        alert(err.message || 'Could not start checkout. Please try again.');
-        btn.disabled = false; btn.textContent = original;
-      }
-    }
-
-    async function loadEvents() {
-      const grid = document.getElementById('events-grid');
-      try {
-        const res = await window.api.getEvents();
-        const events = (res && res.events) || [];
-        const published = events.filter(e => e.published !== false);
-
-        if (!published.length) {
-          grid.innerHTML = `<div class="col-span-full text-center py-16 text-on-surface-variant font-sans">No events published yet. Check back soon.</div>`;
-          return;
-        }
-
-        const featured = published.find(e => e.featured);
-        if (featured) renderFeatured(featured);
-
-        const rest = featured ? published.filter(e => e.id !== featured.id) : published;
-        grid.innerHTML = rest.length
-          ? rest.map(eventCard).join('')
-          : `<div class="col-span-full text-center py-10 text-on-surface-variant font-sans">More events coming soon.</div>`;
-      } catch (err) {
-        console.warn('loadEvents failed', err);
-        grid.innerHTML = `<div class="col-span-full text-center py-16 text-on-surface-variant font-sans">Could not load events right now.</div>`;
-      }
-    }
-
-    function sponsorshipCard(p) {
-      const priced = p.price_amount > 0;
-      const slotsFull = p.max_slots && (p.slots_taken || 0) >= p.max_slots;
-      const inclusions = (p.inclusions || []).slice(0, 4).map(i => `<li class="flex items-start gap-2"><span class="material-symbols-outlined text-primary text-[16px] mt-0.5">check</span><span>${esc(i)}</span></li>`).join('');
-      return `
-        <div class="rounded-xl border border-outline-variant bg-surface-container-lowest p-6 flex flex-col">
-          <div class="flex items-center gap-2 mb-3">
-            <span class="text-body-sm font-sans font-bold px-2 py-0.5 rounded-full" style="background:rgba(0,53,39,0.08);color:#003527">${p.format==='virtual'?'Virtual':'In-Person'}</span>
-            <span class="text-body-sm font-sans text-on-surface-variant capitalize">${esc(p.category)}</span>
-          </div>
-          <h3 class="font-display font-semibold text-headline-sm text-primary mb-2">${esc(p.name)}</h3>
-          <p class="font-sans text-body-sm text-on-surface-variant mb-4">${esc(p.description || '')}</p>
-          <ul class="font-sans text-body-sm text-on-surface mb-5 space-y-1.5 flex-1">${inclusions}</ul>
-          <p class="font-sans text-headline-sm font-display text-primary mb-4">${priced ? `${esc(p.currency)} $${Number(p.price_amount).toLocaleString()}` : 'Contact for pricing'}</p>
-          ${slotsFull
-            ? `<button disabled class="w-full bg-outline-variant/40 text-on-surface-variant px-4 py-2.5 rounded font-sans font-semibold text-body-md cursor-not-allowed">Sold Out</button>`
-            : priced
-            ? `<button onclick="startSponsorshipCheckout('${p.id}',this)" class="w-full bg-primary text-on-primary px-4 py-2.5 rounded font-sans font-semibold text-body-md hover:bg-primary-container transition-colors">Sponsor</button>`
-            : `<a href="mailto:hello@banahub.com?subject=${encodeURIComponent('Sponsorship enquiry: '+p.name)}" class="block text-center border border-primary text-primary px-4 py-2.5 rounded font-sans font-semibold text-body-md hover:bg-primary hover:text-on-primary transition-colors">Enquire</a>`}
-        </div>`;
-    }
-
-    async function startSponsorshipCheckout(id, btn) {
-      const original = btn.textContent;
-      btn.disabled = true; btn.textContent = 'Redirecting to secure checkout…';
-      try { await window.api.checkout('sponsorship_package', id); }
-      catch (err) { alert(err.message || 'Could not start checkout. Please try again.'); btn.disabled = false; btn.textContent = original; }
-    }
-
-    async function loadSponsorshipPackages() {
-      try {
-        const res = await window.api.getSponsorshipPackages();
-        const packages = (res && res.packages) || [];
-        if (!packages.length) return;
-        document.getElementById('sponsorship-wrap').classList.remove('hidden');
-        document.getElementById('sponsorship-grid').innerHTML = packages.map(sponsorshipCard).join('');
-      } catch (err) { console.warn('loadSponsorshipPackages failed', err); }
-    }
-
-    loadEvents();
-    loadSponsorshipPackages();
-  </script>
+<section class="bh-sec-sm alt">
+  <div class="bh-wrap bh-g3">
+    <div class="bh-card"><h3 class="bh-h3">Investor?</h3><p>Receive invitations to private sessions that fit your mandate.</p><a class="bh-link" href="investor-network.html">Join Investor Network <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></a></div>
+    <div class="bh-card"><h3 class="bh-h3">Co-host a session</h3><p>Partner with us on roundtables, delegations and programmes.</p><a class="bh-link" href="partnerships.html#partner-form">Propose a Collaboration <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></a></div>
+    <div class="bh-card"><h3 class="bh-h3">Read our insights</h3><p>Notes on market entry, GTM and capital readiness.</p><a class="bh-link" href="insights.html#insights">All insights <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></a></div>
+  </div>
+</section>
+</main>
+<div id="site-footer"></div>
+<script src="config.js?v=5.5.0"></script>
+<script src="nav.js?v=4.4.0"></script>
+<script src="api.js"></script>
+<script src="feed.js?v=4.5.0"></script>
+<script>
+(function () {
+  'use strict';
+  var F = window.BHFeed, esc = F.esc;
+  function pastCard(e) {
+    var d = new Date(e.event_date), img = e.cover_image && /^https:/.test(e.cover_image) ? e.cover_image : null;
+    return '<a class="bh-ev-card" href="' + esc(F.eventHref(e)) + '"><div class="bh-fm' + (img ? '' : ' ph') + '">' + (img ? '<img src="' + esc(img) + '" alt="' + esc(e.title) + '" loading="lazy" onerror="this.parentNode.classList.add(\'ph\');this.remove()"/>' : '') +
+      '<span class="material-symbols-outlined" aria-hidden="true">event</span><div class="bh-date" aria-hidden="true"><div class="m">' + esc(F.fmt(d, { month: 'short' }).toUpperCase()) + '</div><div class="d">' + d.getDate() + '</div></div></div>' +
+      '<div class="b"><div class="bh-ft"><span class="k past">Past event</span>' + (e.type ? '<span>' + esc(e.type) + '</span>' : '') + '</div><h3 class="bh-h3">' + esc(e.title) + '</h3><div class="meta">' + [F.fmt(e.event_date, { day: 'numeric', month: 'long', year: 'numeric' }), e.location].filter(Boolean).map(esc).join(' · ') + '</div></div></a>';
+  }
+  function spCard(p) {
+    var priced = p.price_amount > 0, full = p.max_slots && (p.slots_taken || 0) >= p.max_slots;
+    var inc = (p.inclusions || []).slice(0, 4).map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('');
+    var btn = full ? '<button class="bh-btn bh-btn-secondary" disabled>Sold out</button>'
+      : priced ? '<button class="bh-btn bh-btn-primary" data-sp="' + esc(p.id) + '">Sponsor</button>'
+      : '<a class="bh-btn bh-btn-secondary" href="mailto:hello@banahub.com?subject=' + encodeURIComponent('Sponsorship enquiry: ' + p.name) + '">Enquire</a>';
+    return '<div class="bh-card" style="display:flex;flex-direction:column"><div class="bh-ft"><span class="k ev">' + (p.format === 'virtual' ? 'Virtual' : 'In person') + '</span><span>' + esc(p.category || '') + '</span></div><h3 class="bh-h3">' + esc(p.name) + '</h3><p>' + esc(p.description || '') + '</p>' +
+      (inc ? '<ul class="bh-ticks">' + inc + '</ul>' : '') + '<p style="font:500 1.4rem Newsreader,serif;color:var(--bh-em);margin:14px 0">' + (priced ? esc(p.currency || 'SGD') + ' ' + Number(p.price_amount).toLocaleString() : 'Contact for pricing') + '</p><div style="margin-top:auto">' + btn + '</div></div>';
+  }
+  async function run() {
+    var d = await F.load();
+    var lead = d.upcoming.find(function (e) { return e.featured; }) || d.upcoming[0];
+    var spot = document.getElementById('ev-spot'), up = document.getElementById('ev-up');
+    if (lead) { spot.innerHTML = F.spotlight(lead); spot.hidden = false; }
+    var rest = d.upcoming.filter(function (e) { return e !== lead; });
+    up.innerHTML = rest.length ? rest.map(function (e) { return F.eventItem(e); }).join('')
+      : '<div class="bh-empty">' + (lead ? 'More sessions will be announced soon.' : 'No upcoming events are scheduled. Join the investor network or propose a collaboration to hear about future sessions.') + '</div>';
+    if (d.past.length) { document.getElementById('ev-past').innerHTML = d.past.slice(0, 9).map(pastCard).join(''); document.getElementById('ev-past-wrap').hidden = false; }
+  }
+  async function sponsors() {
+    try {
+      var r = await window.api.getSponsorshipPackages(), ps = (r && r.packages) || [];
+      if (!ps.length) return;
+      var g = document.getElementById('sp-grid'); g.innerHTML = ps.map(spCard).join(''); document.getElementById('sp-wrap').hidden = false;
+      g.addEventListener('click', async function (ev) {
+        var b = ev.target.closest('[data-sp]'); if (!b) return;
+        var t = b.textContent; b.disabled = true; b.textContent = 'Redirecting to secure checkout…';
+        try { await window.api.checkout('sponsorship_package', b.getAttribute('data-sp')); }
+        catch (err) { alert(err.message || 'Could not start checkout. Please try again.'); b.disabled = false; b.textContent = t; }
+      });
+    } catch (e) { console.warn('sponsorship packages', e); }
+  }
+  run(); sponsors();
+})();
+</script>
 </body>
 </html>
