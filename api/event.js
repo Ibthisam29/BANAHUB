@@ -26,9 +26,9 @@ module.exports = async (req, res) => {
         isAccessibleForFree: !e.price_amount,
       }) + L.jsonld(L.crumbs([['Home', L.SITE + '/'], ['Events', L.SITE + '/events'], [e.title, url]]));
       html = L.setHead(html, { title: `${e.title} | BANAHUB Events`, description: desc, url, image: e.cover_image, extra: ld + '\n' });
-      const summary = `<div class="max-w-3xl mx-auto px-6 text-left"><p class="font-sans font-bold text-label-caps tracking-widest mb-3">${L.esc([e.type, e.format].filter(Boolean).join(' · ') || 'Event')}</p>` +
-        `<h1 class="font-display text-display-sm mb-4">${L.esc(e.title)}</h1><p class="mb-2">${L.esc(when)}${e.location ? ' · ' + L.esc(e.location) : ''}</p>` +
-        `<div class="space-y-3">${String(e.description || '').split(/\n\s*\n/).slice(0, 12).map((p) => `<p>${L.esc(p)}</p>`).join('')}</div></div>`;
+      const summary = `<div style="text-align:left;max-width:760px"><span class="bh-eyebrow">${L.esc([e.type, e.format].filter(Boolean).join(' · ') || 'Event')}</span>` +
+        `<h1 class="bh-h1" style="margin:10px 0 16px">${L.esc(e.title)}</h1><p>${L.esc(when)}${e.location ? ' · ' + L.esc(e.location) : ''}</p>` +
+        `<div class="ev-desc">${String(e.description || '').split(/\n\s*\n/).slice(0, 12).map((p) => `<p>${L.esc(p)}</p>`).join('')}</div></div>`;
       html = html.replace(/(<div id="ev-loading"[^>]*>)Loading event…(<\/div>)/, `$1${summary}$2`);
     } else if (key) {
       html = html.replace(/<meta name="robots"[^>]*>/g, '').replace('<head>', '<head>\n<meta name="robots" content="noindex"/>');

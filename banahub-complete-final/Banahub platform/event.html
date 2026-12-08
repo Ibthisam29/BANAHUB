@@ -1,143 +1,210 @@
 <!DOCTYPE html>
-<html lang="en" class="light">
-
+<html lang="en-SG">
 <head>
-  <meta charset="utf-8" />
-  <base href="/" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description"
-    content="BANAHUB events: roundtables, briefings and programmes on market entry, go-to-market and capital readiness in Singapore and ASEAN." />
-  <meta property="og:title" content="Events | BANAHUB" />
-  <meta property="og:description" content="Capital and Growth Exchange forums, summits, and roundtables." />
-  <meta property="og:url" content="https://www.banahub.com/event" />
-  <meta property="og:type" content="website" />
-  <link rel="canonical" href="https://www.banahub.com/event" />
-  <title>Event | BANAHUB</title>
-
-  <link rel="icon" type="image/x-icon" href="favicon.ico" />
-  <link rel="icon" type="image/png" sizes="512x512" href="logo-icon-512.png" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-
-  <link rel="stylesheet" href="./output.css" />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Manrope:wght@300;400;500;600;700&family=Material+Symbols+Outlined:wght,FILL@400,0&display=swap"
-    rel="stylesheet" />
-
-  <style>
-    *, *::before, *::after { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
-    body { font-family: 'Manrope', system-ui, sans-serif; }
-    .glass { background: rgba(250,249,245,.72); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-bottom: 1px solid rgba(191,201,195,.3); }
-    .font-display { font-family: 'Newsreader', Georgia, serif; }
-    .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; vertical-align: middle; }
-    .ev-card { transition: transform .2s ease, box-shadow .2s ease; }
-    .ev-card:hover { transform: translateY(-4px); box-shadow: 0 12px 32px rgba(0,53,39,.12); }
-    .skyline-mark { background: linear-gradient(135deg, #003527 0%, #262e42 100%); }
-  </style>
+<meta charset="utf-8"/>
+<base href="/"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta name="description" content="BANAHUB events: roundtables, briefings and programmes on market entry, go-to-market and capital readiness in Singapore and ASEAN."/>
+<meta property="og:title" content="Events | BANAHUB"/>
+<meta property="og:url" content="https://www.banahub.com/events"/>
+<link rel="canonical" href="https://www.banahub.com/events"/>
+<title>Event | BANAHUB</title>
+<meta name="theme-color" content="#00281e"/>
+<link rel="icon" href="favicon.ico"/><link rel="icon" type="image/png" sizes="512x512" href="logo-icon-512.png"/><link rel="apple-touch-icon" href="apple-touch-icon.png"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Manrope:wght@400;500;600;700;800&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="site.css"/>
+<link rel="stylesheet" href="bh.css?v=4.5.0"/>
+<style>
+  /* Event detail: text and poster side by side, poster shown whole (never cropped or under text) */
+  .ev-hero { padding: clamp(28px, 4vw, 48px) 0 clamp(36px, 5vw, 64px); }
+  .ev-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); gap: clamp(24px, 4vw, 56px); align-items: center; }
+  .ev-grid.no-poster { grid-template-columns: minmax(0, 1fr); max-width: 860px; }
+  .ev-back { display: inline-flex; align-items: center; gap: 4px; font-size: .88rem; font-weight: 600; color: var(--bh-muted); margin-bottom: 18px; }
+  .ev-back:hover { color: var(--bh-em); }
+  .ev-title { font-size: clamp(2rem, 4vw, 3.1rem); line-height: 1.1; margin: 10px 0 20px; overflow-wrap: anywhere; }
+  .ev-when { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 16px; align-items: center; margin-bottom: 22px; }
+  .ev-when ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .ev-when li { display: flex; gap: 10px; align-items: flex-start; font-size: .98rem; color: var(--bh-ink); }
+  .ev-when li .material-symbols-outlined { font-size: 20px; color: var(--bh-em-2); flex: none; margin-top: 1px; }
+  .ev-poster { position: relative; margin: 0; display: flex; justify-content: center; }
+  .ev-poster button { position: relative; display: block; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: 16px; max-width: 100%; }
+  .ev-poster img { display: block; max-width: 100%; max-height: min(78vh, 720px); width: auto; height: auto; object-fit: contain; border-radius: 16px; box-shadow: 0 34px 70px -34px rgba(0,40,30,.55), 0 0 0 1px rgba(0,0,0,.05); background: #fff; }
+  .ev-poster .zoom { position: absolute; right: 12px; bottom: 12px; display: inline-flex; gap: 6px; align-items: center; padding: 7px 11px; border-radius: 999px; background: rgba(0,40,30,.78); color: #fff; font: 700 .76rem 'Manrope', sans-serif; opacity: 0; transition: opacity .2s; }
+  .ev-poster button:hover .zoom, .ev-poster button:focus-visible .zoom { opacity: 1; }
+  .ev-poster button:focus-visible { outline: none; box-shadow: var(--bh-focus); }
+  .ev-body { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: clamp(24px, 4vw, 56px); align-items: start; }
+  .ev-desc { font-size: 1.04rem; line-height: 1.75; color: var(--bh-ink); }
+  .ev-desc p { margin: 0 0 1em; overflow-wrap: anywhere; }
+  .ev-desc a { color: var(--bh-em-2); text-decoration: underline; text-underline-offset: 3px; }
+  .ev-facts { position: sticky; top: 96px; }
+  .ev-facts dl { margin: 0; display: grid; gap: 16px; }
+  .ev-facts dt { font: 800 .68rem 'Manrope', sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--bh-muted); margin-bottom: 3px; }
+  .ev-facts dd { margin: 0; font-size: .95rem; color: var(--bh-ink); overflow-wrap: anywhere; }
+  .ev-facts .bh-btn { width: 100%; justify-content: center; margin-top: 18px; }
+  .ev-video { margin-top: 28px; border-radius: 14px; overflow: hidden; aspect-ratio: 16 / 9; }
+  .ev-video iframe, .ev-video video { width: 100%; height: 100%; border: 0; display: block; }
+  .ev-lb { position: fixed; inset: 0; z-index: 1000; background: rgba(0,20,15,.92); display: grid; place-items: center; padding: 20px; cursor: zoom-out; }
+  .ev-lb[hidden] { display: none; }
+  .ev-lb img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; }
+  .ev-lb button { position: absolute; top: 14px; right: 14px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255,255,255,.14); color: #fff; cursor: pointer; display: grid; place-items: center; }
+  .ev-state { padding: 120px 0; text-align: center; }
+  @media (max-width: 900px) {
+    .ev-grid, .ev-body { grid-template-columns: minmax(0, 1fr); }
+    .ev-poster { order: -1; }
+    .ev-poster img { max-height: 70vh; }
+    .ev-facts { position: static; }
+  }
+</style>
 </head>
+<body>
+<a href="#main" class="bh-skip">Skip to content</a>
+<div id="site-nav"></div>
+<main id="main" data-cms-skip>
+  <div id="ev-loading" class="bh-wrap ev-state">Loading event…</div>
+  <div id="ev-missing" class="bh-wrap ev-state" hidden>
+    <h1 class="bh-h2">Event not found</h1>
+    <p class="bh-lead" style="margin:10px auto 24px">This event may have ended or is not yet published.</p>
+    <a href="/events" class="bh-btn bh-btn-primary">All events</a>
+  </div>
 
-<body class="bg-background text-on-surface antialiased">
-
-  <!-- NAV (same as index.html) -->
-  <div id="site-nav"></div>
-
-  <main data-cms-skip>
-    <div id="ev-loading" class="py-32 text-center text-on-surface-variant font-sans">Loading event…</div>
-    <div id="ev-missing" class="hidden py-32 text-center px-10">
-      <h1 class="font-display font-semibold text-display-sm text-primary mb-4">Event not found</h1>
-      <p class="font-sans text-body-lg text-on-surface-variant mb-8">This event may have ended or is not yet published.</p>
-      <a href="insights.html#events" class="bg-primary text-on-primary px-6 py-3 rounded font-sans font-semibold">All events</a>
-    </div>
-    <article id="ev" class="hidden">
-      <section id="ev-hero" class="relative skyline-mark text-white">
-        <img id="ev-cover" alt="" class="absolute inset-0 w-full h-full object-cover opacity-40 hidden"/>
-        <div class="relative z-10 px-6 md:px-10 py-20 md:py-28 max-w-container-max mx-auto">
-          <a href="insights.html#events" class="inline-flex items-center gap-1 font-sans text-body-sm opacity-80 hover:opacity-100 mb-6"><span class="material-symbols-outlined text-[18px]">arrow_back</span>All events</a>
-          <p id="ev-eyebrow" class="font-sans font-bold text-label-caps tracking-widest mb-3"></p>
-          <h1 id="ev-title" class="font-display font-semibold text-display-sm md:text-display-md leading-tight mb-5 max-w-3xl"></h1>
-          <p id="ev-when" class="font-sans text-body-lg opacity-90"></p>
-          <div id="ev-cta" class="flex flex-wrap gap-3 mt-8"></div>
+  <article id="ev" hidden>
+    <section class="bh-hero ev-hero">
+      <div class="bh-wrap">
+        <a href="/events" class="ev-back"><span class="material-symbols-outlined" aria-hidden="true" style="font-size:18px">arrow_back</span>All events</a>
+        <div class="ev-grid" id="ev-grid">
+          <div>
+            <span class="bh-eyebrow" id="ev-eyebrow"></span>
+            <h1 class="bh-h1 ev-title" id="ev-title"></h1>
+            <div class="ev-when">
+              <div class="bh-date big" id="ev-date" aria-hidden="true"></div>
+              <ul id="ev-meta"></ul>
+            </div>
+            <div class="bh-actions" id="ev-cta"></div>
+          </div>
+          <figure class="ev-poster" id="ev-poster" hidden>
+            <button type="button" id="ev-zoom" aria-label="View the event poster full size">
+              <img id="ev-cover" alt=""/>
+              <span class="zoom"><span class="material-symbols-outlined" aria-hidden="true" style="font-size:16px">zoom_in</span>View full size</span>
+            </button>
+          </figure>
         </div>
-      </section>
-      <section class="px-6 md:px-10 max-w-container-max mx-auto py-16 grid md:grid-cols-3 gap-12">
-        <div class="md:col-span-2">
-          <h2 class="font-display font-semibold text-headline-lg text-primary mb-5">About this event</h2>
-          <div id="ev-desc" class="font-sans text-body-lg text-on-surface-variant leading-relaxed space-y-4"></div>
-          <div id="ev-video" class="mt-10"></div>
+      </div>
+    </section>
+
+    <section class="bh-sec" style="padding-top:clamp(32px,4vw,56px)">
+      <div class="bh-wrap ev-body">
+        <div>
+          <h2 class="bh-h2" style="margin-bottom:16px">About this event</h2>
+          <div class="ev-desc" id="ev-desc"></div>
+          <div id="ev-video"></div>
         </div>
-        <aside class="rounded-xl border border-outline-variant bg-surface-container-lowest p-6 h-fit">
-          <dl id="ev-facts" class="font-sans text-body-md space-y-4"></dl>
+        <aside class="bh-card ev-facts" aria-label="Event details">
+          <dl id="ev-facts"></dl>
+          <div id="ev-cta2"></div>
         </aside>
-      </section>
-    </article>
-  </main>
+      </div>
+    </section>
+  </article>
 
-  <!-- FOOTER (same as index.html) -->
-  <div id="site-footer"></div>
+  <div class="ev-lb" id="ev-lb" hidden role="dialog" aria-modal="true" aria-label="Event poster">
+    <img id="ev-lb-img" alt=""/>
+    <button type="button" id="ev-lb-close" aria-label="Close"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
+  </div>
+</main>
+<div id="site-footer"></div>
+<script src="config.js?v=5.5.0"></script>
+<script src="nav.js?v=4.4.0"></script>
+<script src="api.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  var TZ = { timeZone: 'Asia/Singapore' };
+  function fmt(d, o) { try { return new Date(d).toLocaleString('en-SG', Object.assign({}, o, TZ)); } catch (e) { return ''; } }
+  function when(d) { return d ? fmt(d, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : 'Date to be announced'; }
+  function time(d) { return d ? fmt(d, { hour: 'numeric', minute: '2-digit' }) + ' SGT' : ''; }
+  // escape, then turn bare https links into short readable links
+  function linkify(t) {
+    return esc(t).replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"]/g, function (u) {
+      var raw = u.replace(/&amp;/g, '&'), host = raw.replace(/^https?:\/\/(www\.)?/, '').split(/[/?#]/)[0];
+      return '<a href="' + u + '" target="_blank" rel="noopener noreferrer">' + esc(host) + '</a>';
+    });
+  }
+  function videoEmbed(url) {
+    if (!url) return null;
+    var yt = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]+)/); if (yt) return 'https://www.youtube.com/embed/' + yt[1];
+    var vm = url.match(/vimeo\.com\/(\d+)/); if (vm) return 'https://player.vimeo.com/video/' + vm[1];
+    return null;
+  }
+  function fact(l, v) { return v ? '<div><dt>' + l + '</dt><dd>' + v + '</dd></div>' : ''; }
+  window.startCheckout = async function (type, id, btn) {
+    var t = btn.textContent; btn.disabled = true; btn.textContent = 'Redirecting to secure checkout…';
+    try { await window.api.checkout(type, id); } catch (err) { alert(err.message || 'Could not start checkout. Please try again.'); btn.disabled = false; btn.textContent = t; }
+  };
+  function show(id) { ['ev-loading', 'ev-missing', 'ev'].forEach(function (x) { $(x).hidden = x !== id; }); }
 
-  <script src="config.js?v=5.5.0"></script>
-  <script src="nav.js?v=4.4.0"></script>
-  <script src="api.js"></script>
-  <script>
-    function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-    function fmtDate(d, withTime) {
-      if (!d) return 'Date TBD';
-      const o = { weekday:'short', day:'numeric', month:'long', year:'numeric' };
-      if (withTime) Object.assign(o, { hour:'numeric', minute:'2-digit' });
-      return new Date(d).toLocaleString('en-SG', o);
-    }
-    function videoEmbedUrl(url) {
-      if (!url) return null;
-      const yt = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]+)/); if (yt) return `https://www.youtube.com/embed/${yt[1]}`;
-      const vm = url.match(/vimeo\.com\/(\d+)/); if (vm) return `https://player.vimeo.com/video/${vm[1]}`;
-      return null;
-    }
-    async function startCheckout(itemType, itemId, btn) {
-      const original = btn.textContent; btn.disabled = true; btn.textContent = 'Redirecting to secure checkout…';
-      try { await window.api.checkout(itemType, itemId); }
-      catch (err) { alert(err.message || 'Could not start checkout. Please try again.'); btn.disabled = false; btn.textContent = original; }
-    }
-    function fact(label, value) { return value ? `<div><dt class="text-label-sm uppercase tracking-widest text-secondary font-bold mb-1">${label}</dt><dd class="text-on-surface">${value}</dd></div>` : ''; }
+  (async function () {
+    var q = new URLSearchParams(location.search);
+    var key = q.get('id') || q.get('slug') || decodeURIComponent((location.pathname.split('/events/')[1] || '').replace(/\/$/, ''));
+    if (!key) return show('ev-missing');
+    var e = null;
+    try { var r = await fetch('/api/events/' + encodeURIComponent(key)); if (r.ok) e = (await r.json()).event; } catch (err) {}
+    if (!e) return show('ev-missing');
 
-    (async function () {
-      const q = new URLSearchParams(location.search);
-      const key = q.get('id') || q.get('slug') || location.pathname.split('/events/')[1];
-      const show = id => { ['ev-loading','ev-missing','ev'].forEach(x => document.getElementById(x).classList.toggle('hidden', x !== id)); };
-      if (!key) return show('ev-missing');
-      let e = null;
-      try { const r = await fetch('/api/events/' + encodeURIComponent(key)); if (r.ok) e = (await r.json()).event; } catch (err) {}
-      if (!e) return show('ev-missing');
+    document.title = e.title + ' | BANAHUB Events';
+    var past = new Date(e.end_date || e.event_date).getTime() < Date.now();
+    $('ev-eyebrow').textContent = [e.type || 'Event', e.format, past ? 'Past event' : '', e.published === false ? 'Draft preview' : ''].filter(Boolean).join(' · ');
+    $('ev-title').textContent = e.title;
+    if (e.event_date) {
+      var d = new Date(e.event_date);
+      $('ev-date').innerHTML = '<div class="m">' + esc(fmt(d, { month: 'short' }).toUpperCase()) + '</div><div class="d">' + esc(fmt(d, { day: 'numeric' })) + '</div><div class="y">' + esc(fmt(d, { year: 'numeric' })) + '</div>';
+    } else $('ev-date').remove();
+    var meta = '<li><span class="material-symbols-outlined" aria-hidden="true">calendar_month</span><span>' + esc(when(e.event_date)) + (e.event_date ? ' · ' + esc(time(e.event_date)) : '') +
+      (e.end_date ? '<br/><span style="color:var(--bh-muted)">to ' + esc(when(e.end_date)) + ' · ' + esc(time(e.end_date)) + '</span>' : '') + '</span></li>';
+    if (e.location) meta += '<li><span class="material-symbols-outlined" aria-hidden="true">location_on</span><span>' + esc(e.location) + '</span></li>';
+    if (e.format) meta += '<li><span class="material-symbols-outlined" aria-hidden="true">groups</span><span>' + esc(e.format) + '</span></li>';
+    $('ev-meta').innerHTML = meta;
 
-      document.title = `${e.title} | BANAHUB Events`;
-      const md = document.querySelector('meta[name="description"]'); if (md) md.content = (e.description || e.title).slice(0, 160);
-      document.getElementById('ev-eyebrow').textContent = `${(e.type || 'Event').toUpperCase()} · ${(e.format || 'In-Person').toUpperCase()}${e.published === false ? ' · DRAFT PREVIEW' : ''}`;
-      document.getElementById('ev-title').textContent = e.title;
-      document.getElementById('ev-when').textContent = `${e.location || 'Location TBD'} · ${fmtDate(e.event_date)}`;
-      if (e.cover_image) { const c = document.getElementById('ev-cover'); c.src = e.cover_image; c.classList.remove('hidden'); }
-      document.getElementById('ev-desc').innerHTML = (e.description || 'Details coming soon.').split(/\n\s*\n/).map(p => `<p>${esc(p).replace(/\n/g,'<br/>')}</p>`).join('');
+    // poster: shown whole at its own proportions, beside the text; click to enlarge
+    if (e.cover_image && /^https:\/\//.test(e.cover_image)) {
+      var img = $('ev-cover');
+      img.alt = 'Poster: ' + e.title;
+      img.onerror = function () { $('ev-poster').hidden = true; $('ev-grid').classList.add('no-poster'); };
+      img.src = e.cover_image;
+      $('ev-poster').hidden = false;
+      $('ev-lb-img').src = e.cover_image; $('ev-lb-img').alt = img.alt;
+      var lb = $('ev-lb'), opener = $('ev-zoom');
+      var close = function () { lb.hidden = true; document.body.style.overflow = ''; opener.focus(); };
+      opener.onclick = function () { lb.hidden = false; document.body.style.overflow = 'hidden'; $('ev-lb-close').focus(); };
+      lb.onclick = function (ev) { if (ev.target !== $('ev-lb-img')) close(); };
+      document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && !lb.hidden) close(); });
+    } else $('ev-grid').classList.add('no-poster');
 
-      const emb = videoEmbedUrl(e.video_url);
-      if (e.video_url) document.getElementById('ev-video').innerHTML = emb
-        ? `<div class="rounded-lg overflow-hidden" style="aspect-ratio:16/9"><iframe src="${esc(emb)}" class="w-full h-full" frameborder="0" allowfullscreen></iframe></div>`
-        : `<video src="${esc(e.video_url)}" controls class="rounded-lg w-full"></video>`;
+    $('ev-desc').innerHTML = (e.description || 'Details coming soon.').split(/\n\s*\n/).map(function (p) { return p.trim() ? '<p>' + linkify(p.trim()).replace(/\n/g, '<br/>') + '</p>' : ''; }).join('');
+    var emb = videoEmbed(e.video_url);
+    if (e.video_url) $('ev-video').innerHTML = '<div class="ev-video">' + (emb ? '<iframe src="' + esc(emb) + '" title="Event video" allowfullscreen></iframe>' : '<video src="' + esc(e.video_url) + '" controls></video>') + '</div>';
 
-      const btn = 'bg-secondary-container text-on-surface px-6 py-3 rounded font-sans font-semibold text-body-md hover:opacity-90 transition-opacity';
-      let cta = '';
-      if (e.invite_only) cta = `<a href="mailto:hello@banahub.com?subject=${encodeURIComponent('Invite request: '+e.title)}" class="${btn}">Invite Only — Request Access</a>`;
-      else if (e.luma_url) cta = `<a href="${esc(e.luma_url)}" target="_blank" rel="noopener" class="${btn}">RSVP on Luma</a>`;
-      else if (e.price_amount > 0) cta = `<button onclick="startCheckout('event','${esc(e.id)}',this)" class="${btn}">Register — ${esc(e.currency||'SGD')} $${Number(e.price_amount).toLocaleString()}</button>`;
-      else if (e.registration_url) cta = `<a href="${esc(e.registration_url)}" target="_blank" rel="noopener" class="${btn}">Register</a>`;
-      cta += `<a href="mailto:hello@banahub.com?subject=${encodeURIComponent('Enquiry: '+e.title)}" class="border border-white/40 text-white px-6 py-3 rounded font-sans font-semibold text-body-md hover:bg-white/10 transition-colors">Enquire</a>`;
-      document.getElementById('ev-cta').innerHTML = cta;
+    var main = '';
+    if (past) main = '';
+    else if (e.invite_only) main = '<a class="bh-btn bh-btn-primary" href="mailto:hello@banahub.com?subject=' + encodeURIComponent('Invite request: ' + e.title) + '">Request an invitation</a>';
+    else if (e.luma_url && /^https:/.test(e.luma_url)) main = '<a class="bh-btn bh-btn-primary" href="' + esc(e.luma_url) + '" target="_blank" rel="noopener">RSVP on Luma</a>';
+    else if (Number(e.price_amount) > 0) main = '<button class="bh-btn bh-btn-primary" onclick="startCheckout(\'event\',\'' + esc(e.id) + '\',this)">Register — ' + esc(e.currency || 'SGD') + ' ' + Number(e.price_amount).toLocaleString() + '</button>';
+    else if (e.registration_url && /^https:/.test(e.registration_url)) main = '<a class="bh-btn bh-btn-primary" href="' + esc(e.registration_url) + '" target="_blank" rel="noopener">Register free</a>';
+    var enq = '<a class="bh-btn bh-btn-secondary" href="mailto:hello@banahub.com?subject=' + encodeURIComponent('Enquiry: ' + e.title) + '">Enquire</a>';
+    $('ev-cta').innerHTML = main + enq;
+    $('ev-cta2').innerHTML = main;
 
-      document.getElementById('ev-facts').innerHTML =
-        fact('Date', esc(fmtDate(e.event_date, true)) + (e.end_date ? `<br/><span class="text-on-surface-variant">to ${esc(fmtDate(e.end_date, true))}</span>` : '')) +
-        fact('Location', esc(e.location || 'TBD')) +
-        fact('Format', esc(e.format || '')) +
-        fact('Capacity', e.capacity ? esc(e.capacity) + ' seats' : '') +
-        fact('Admission', e.price_amount > 0 ? `${esc(e.currency||'SGD')} $${Number(e.price_amount).toLocaleString()}` : (e.invite_only ? 'By invitation' : 'Complimentary'));
-      show('ev');
-    })();
-  </script>
+    $('ev-facts').innerHTML =
+      fact('Date', esc(when(e.event_date)) + (e.event_date ? '<br/>' + esc(time(e.event_date)) : '') + (e.end_date ? '<br/><span style="color:var(--bh-muted)">to ' + esc(when(e.end_date)) + '</span>' : '')) +
+      fact('Location', esc(e.location || 'To be announced')) +
+      fact('Format', esc(e.format || '')) +
+      fact('Capacity', e.capacity ? Number(e.capacity).toLocaleString() + ' attendees' : '') +
+      fact('Admission', Number(e.price_amount) > 0 ? esc(e.currency || 'SGD') + ' ' + Number(e.price_amount).toLocaleString() : (e.invite_only ? 'By invitation' : 'Free'));
+    show('ev');
+  })();
+})();
+</script>
 </body>
 </html>
