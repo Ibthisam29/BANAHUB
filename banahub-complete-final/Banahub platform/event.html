@@ -67,6 +67,7 @@
   .ev-qty button { width: 34px; height: 40px; border: 0; background: #fff; font-size: 1.1rem; cursor: pointer; color: var(--bh-em); }
   .ev-qty button:disabled { color: #bbb; cursor: default; }
   .ev-qty output { min-width: 28px; text-align: center; font-weight: 700; }
+  #tickets { scroll-margin-top: 88px; }
   .ev-tk-err { grid-column: 1 / -1; font-size: .85rem; color: #b3261e; }
   .ev-tk-err.ev-tk-mail { color: var(--bh-ink-2, #3d4a44); background: #f6f4ec; border: 1px solid #e7e0c8; border-radius: 10px; padding: 10px 12px; }
   .ev-bt { position: fixed; inset: 0; z-index: 1001; background: rgba(0,20,15,.6); display: grid; place-items: center; padding: 16px; }
@@ -99,7 +100,7 @@
 </style>
 </head>
 <body>
-<a href="#main" class="bh-skip">Skip to content</a>
+<a href="#main" class="bh-skip" onclick="var m=document.getElementById('main');if(m){event.preventDefault();m.tabIndex=-1;m.focus();m.scrollIntoView();}">Skip to content</a>
 <div id="site-nav"></div>
 <main id="main" data-cms-skip>
   <div id="ev-loading" class="bh-wrap ev-state">Loading event…</div>
@@ -375,8 +376,19 @@
 
     var tix = await loadTickets(e, past);
     if (tix.length && !past && !e.invite_only) {
-      var getBtn = '<a class="bh-btn bh-btn-primary" href="#tickets">Get tickets</a>';
+      var getBtn = '<a class="bh-btn bh-btn-primary" data-goto-tickets href="' + esc(location.pathname) + '#tickets">Get tickets</a>';
       $('ev-cta').innerHTML = getBtn + enq; $('ev-cta2').innerHTML = getBtn;
+      // <base href="/"> would turn #tickets into the home page: scroll on this page instead
+      document.querySelectorAll('[data-goto-tickets]').forEach(function (a) {
+        a.onclick = function (ev) {
+          ev.preventDefault();
+          var t = $('tickets'); if (!t) return;
+          t.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+          history.replaceState(null, '', location.pathname + location.search + '#tickets');
+          var first = t.querySelector('[data-buy], a.bh-btn'); if (first) setTimeout(function () { first.focus({ preventScroll: true }); }, 450);
+        };
+      });
+      if (location.hash === '#tickets') setTimeout(function () { $('tickets').scrollIntoView({ block: 'start' }); }, 50);
     }
     var paidT = tix.filter(function (t) { return Number(t.price_amount) > 0; });
     var minT = paidT.length ? paidT.reduce(function (a, t) { return Number(t.price_amount) < Number(a.price_amount) ? t : a; }) : null;
