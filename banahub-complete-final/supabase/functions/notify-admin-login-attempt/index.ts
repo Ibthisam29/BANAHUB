@@ -2,7 +2,7 @@
 // Deploy: supabase functions deploy notify-admin-login-attempt
 // Secrets needed (supabase secrets set ...):
 //   RESEND_API_KEY   — from resend.com (or swap for any transactional email API)
-//   ADMIN_ALERT_EMAIL — ibthisam@banahub.com
+//   ADMIN_ALERT_EMAIL — address that receives admin login alerts
 //
 // Triggered by the pg_net webhook in security_hardening.sql on every row
 // inserted into login_attempts where attempted_admin_route = true.
@@ -12,8 +12,8 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY")!;
-const ADMIN_ALERT_EMAIL = Deno.env.get("ADMIN_ALERT_EMAIL")!;
+const RESEND_API_KEY = (Deno.env.get("RESEND_API_KEY") || "").trim();
+const ADMIN_ALERT_EMAIL = (Deno.env.get("ADMIN_ALERT_EMAIL") || "").trim();
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
 serve(async (req) => {
@@ -31,6 +31,8 @@ serve(async (req) => {
     ]);
     if (!attempt?.length || !admin?.length) return new Response(JSON.stringify({ ok: true, skipped: true }), { status: 200 });
 
+    if (!RESEND_API_KEY || !ADMIN_ALERT_EMAIL) { console.warn("login alert skipped: RESEND_API_KEY or ADMIN_ALERT_EMAIL not set"); return new Response(JSON.stringify({ ok: true, skipped: "email_not_configured" }), { status: 200 }); }
+
     const subject = success
       ? `✅ Admin login — ${email}`
       : `🚨 Failed admin login attempt — ${email}`;
@@ -44,7 +46,6 @@ serve(async (req) => {
           <tr><td style="padding:6px 0;color:#666">User agent</td><td style="padding:6px 0;font-size:12px">${escapeHtml(user_agent || 'unknown')}</td></tr>
           <tr><td style="padding:6px 0;color:#666">Time</td><td style="padding:6px 0">${new Date(created_at).toLocaleString('en-SG', { timeZone: 'Asia/Singapore' })}</td></tr>
         </table>
-        ${!success ? `<p style="margin-top:16px;color:#ba1a1a;font-size:13px">If this wasn't you, no action is needed — the account is not compromised from a login attempt alone. Supabase Auth rate-limits repeated sign-in attempts.</p>` : ''}
       </div>`;
 
     const res = await fetch("https://api.resend.com/emails", {
