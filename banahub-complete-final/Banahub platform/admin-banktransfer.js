@@ -13,18 +13,38 @@
   const fmt = (d) => d ? new Date(d).toLocaleString('en-SG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
   const F = ['account_name', 'bank_name', 'account_number', 'swift_code', 'paynow_uen', 'paynow_qr_url', 'instructions', 'hold_days'];
   let S = null, R = [], filt = 'reserved';
+  const COLS = 'id, reference, buyer_name, email, description, quantity, amount, currency, status, hold_until, created_at, paid_at, item_id';
 
   async function load() {
     const c = await sb();
     const [{ data: s, error: e1 }, { data: r, error: e2 }] = await Promise.all([
       c.from('payment_settings').select('*').eq('id', 1).maybeSingle(),
-      c.from('transactions').select('id, reference, buyer_name, email, description, quantity, amount, currency, status, hold_until, created_at, paid_at, item_id').eq('payment_method', 'bank_transfer').order('created_at', { ascending: false }).limit(300),
+      c.from('transactions').select(COLS + ', confirmation_sent_at, confirmation_error').eq('payment_method', 'bank_transfer').order('created_at', { ascending: false }).limit(300),
     ]);
-    if (e1) throw e1; if (e2) throw e2;
+    if (e1) throw e1;
+    if (e2) { // email columns not migrated yet: still show reservations
+      const { data: r2, error: e3 } = await c.from('transactions').select(COLS).eq('payment_method', 'bank_transfer').order('created_at', { ascending: false }).limit(300);
+      if (e3) throw e3; S = s || { id: 1, bank_transfer_enabled: false, hold_days: 3 }; R = r2 || []; return;
+    }
     S = s || { id: 1, bank_transfer_enabled: false, hold_days: 3 }; R = r || [];
   }
   const live = () => !!(S && S.bank_transfer_enabled && (S.account_number || S.paynow_uen));
   function stateOf(r) { return r.status === 'reserved' && r.hold_until && new Date(r.hold_until) < new Date() ? 'expired' : r.status; }
+  function mailState(r) {
+    if (r.confirmation_sent_at) return `<div style="color:var(--emerald)">✓ Confirmation emailed ${fmt(r.confirmation_sent_at)}</div>`;
+    if (r.confirmation_error) return `<div style="color:#c0392b" title="${esc(r.confirmation_error)}">Email not sent: ${esc(r.confirmation_error.slice(0, 70))}</div>`;
+    return '<div style="color:var(--white-muted)">Confirmation email sending…</div>';
+  }
+  async function sendMail(id) {
+    const r = R.find((x) => x.id === id); if (!r) return;
+    try {
+      const c = await sb();
+      const { data, error } = await c.functions.invoke('ticket-email', { body: { tx_id: id, resend: !!r.confirmation_sent_at } });
+      let d = data; if (error) { try { d = await error.context.json(); } catch (x) { d = { reason: error.message }; } }
+      if (d && d.sent) note(`Confirmation emailed to ${r.email}`); else note('Not sent: ' + ((d && (d.reason || d.error)) || 'unknown error'), 'warn');
+      await load(); view();
+    } catch (e) { note('Could not send: ' + (e.message || e), 'warn'); }
+  }
   function view() {
     const box = $('bt-box'); if (!box) return;
     const counts = { reserved: 0, completed: 0, expired: 0, cancelled: 0 }; R.forEach((r) => { counts[stateOf(r)] = (counts[stateOf(r)] || 0) + 1; });
@@ -57,8 +77,8 @@
           <td>${esc(r.buyer_name || '')}<div style="font-size:11px;color:var(--white-muted)">${esc(r.email || '')}</div></td>
           <td style="font-size:12px;max-width:280px">${esc(r.description || '')}</td>
           <td style="text-align:right;white-space:nowrap">${money(r.amount, r.currency)}</td>
-          <td style="font-size:12px">${st === 'reserved' ? `Held until ${fmt(r.hold_until)}` : st === 'completed' ? `<span style="color:var(--emerald);font-weight:700">Paid</span> ${fmt(r.paid_at)}` : st === 'expired' ? '<span style="color:var(--gold)">Hold expired</span>' : 'Released'}</td>
-          <td style="white-space:nowrap">${st === 'reserved' || st === 'expired' ? `<button class="btn btn-primary btn-sm" data-bp="${r.id}">Mark paid</button> <button class="btn btn-ghost btn-sm" data-bx="${r.id}">Release</button>` : st === 'cancelled' ? `<button class="btn btn-ghost btn-sm" data-br="${r.id}">Re-hold</button>` : ''}</td></tr>`;
+          <td style="font-size:12px">${st === 'reserved' ? `Held until ${fmt(r.hold_until)}` : st === 'completed' ? `<span style="color:var(--emerald);font-weight:700">Paid</span> ${fmt(r.paid_at)}${mailState(r)}` : st === 'expired' ? '<span style="color:var(--gold)">Hold expired</span>' : 'Released'}</td>
+          <td style="white-space:nowrap">${st === 'reserved' || st === 'expired' ? `<button class="btn btn-primary btn-sm" data-bp="${r.id}">Mark paid</button> <button class="btn btn-ghost btn-sm" data-bx="${r.id}">Release</button>` : st === 'cancelled' ? `<button class="btn btn-ghost btn-sm" data-br="${r.id}">Re-hold</button>` : st === 'completed' ? `<button class="btn btn-ghost btn-sm" data-bm="${r.id}">${r.confirmation_sent_at ? 'Resend email' : 'Send confirmation'}</button>` : ''}</td></tr>`;
       }).join('')}</tbody></table></div>` : `<div style="font-size:13px;color:var(--white-muted);padding:10px 2px">${filt === 'reserved' ? 'No reservations waiting for payment.' : 'Nothing here.'}</div>`}`;
     $('bt-edit').onclick = () => { const f = $('bt-form'); f.style.display = f.style.display === 'none' ? '' : 'none'; F.forEach((k) => { $('bt-' + k).value = S[k] == null ? '' : S[k]; }); $('bt-on').checked = !!S.bank_transfer_enabled; };
     $('bt-cancel').onclick = () => { $('bt-form').style.display = 'none'; };
@@ -67,6 +87,7 @@
     box.querySelectorAll('[data-bp]').forEach((b) => b.onclick = () => setStatus(b.dataset.bp, 'completed'));
     box.querySelectorAll('[data-bx]').forEach((b) => b.onclick = () => setStatus(b.dataset.bx, 'cancelled'));
     box.querySelectorAll('[data-br]').forEach((b) => b.onclick = () => setStatus(b.dataset.br, 'reserved'));
+    box.querySelectorAll('[data-bm]').forEach((b) => b.onclick = () => sendMail(b.dataset.bm));
   }
   async function save() {
     const v = {}; F.forEach((k) => { const x = $('bt-' + k).value.trim(); v[k] = x || null; });
@@ -85,15 +106,16 @@
   }
   async function setStatus(id, status) {
     const r = R.find((x) => x.id === id); if (!r) return;
-    const msg = status === 'completed' ? `Confirm ${money(r.amount, r.currency)} received for ${r.reference}? The tickets will count as sold.` : status === 'cancelled' ? `Release ${r.reference}? The tickets go back on sale.` : `Hold ${r.reference} again for 3 days?`;
+    const msg = status === 'completed' ? `Confirm ${money(r.amount, r.currency)} received for ${r.reference}? The tickets will count as sold and ${r.email} gets a confirmation email.` : status === 'cancelled' ? `Release ${r.reference}? The tickets go back on sale.` : `Hold ${r.reference} again for 3 days?`;
     if (!confirm(msg)) return;
     const memo = status === 'completed' ? (prompt('Optional note (e.g. bank ref / date received):', '') || null) : null;
     try {
       const c = await sb();
       const { error } = await c.rpc('admin_set_reservation', { p_tx: id, p_status: status, p_note: memo });
       if (error) throw error;
-      note(status === 'completed' ? `${r.reference} marked paid` : status === 'cancelled' ? `${r.reference} released` : `${r.reference} held again`);
+      note(status === 'completed' ? `${r.reference} marked paid — confirmation email going to ${r.email}` : status === 'cancelled' ? `${r.reference} released` : `${r.reference} held again`);
       await load(); view();
+      if (status === 'completed') setTimeout(async () => { await load(); view(); }, 4000); // show the email result
     } catch (e) { note('Could not update: ' + (e.message || e), 'warn'); }
   }
   async function mount() {
