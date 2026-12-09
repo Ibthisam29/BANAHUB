@@ -89,7 +89,7 @@ Deno.serve(async (req) => {
     if (!ready.ok || !ready.card) {
       console.error("event checkout unavailable", ready.reason);
       if (bankOn) return json({ error: "Card payment is not available right now. You can pay by bank transfer or PayNow instead.", code: "use_bank_transfer", bank_transfer: true }, 409, headers);
-      throw new HttpError(503, "Online ticket payment is not available just yet. Please email hello@banahub.com to reserve your place.");
+      return json({ error: "Online payment is not available yet. Reserve your place by email and we will send payment details.", code: "reserve_by_email", label, quantity: qty, amount: Math.round(unit * qty * 100) / 100, currency }, 503, headers);
     }
     const methods = currency === "SGD" && ready.paynow ? ["card", "paynow"] : ["card"];
     const back = `${SITE_URL}/events/${encodeURIComponent(ev.slug || ev.id)}`;
@@ -104,11 +104,12 @@ Deno.serve(async (req) => {
       cancel_url: `${back}?checkout=cancelled`,
       expires_at: Math.floor(Date.now() / 1000) + 31 * 60, // within the 35-minute hold in event_ticket_availability
     });
-    await db.from("transactions").insert({
+    const { error: txErr } = await db.from("transactions").insert({
       user_id: userId, email: email || null, type: "event_registration", item_type: "event", item_id: eventId, ticket_id: ticketId,
       quantity: qty, amount: Math.round(unit * qty * 100) / 100, currency, stripe_session_id: session.id, status: "pending",
       revenue_source: "event", description: `${label}${qty > 1 ? ` × ${qty}` : ""}${name ? ` (${name})` : ""}`,
     });
+    if (txErr) { await stripe.checkout.sessions.expire(session.id).catch(() => null); throw txErr; } // never send a buyer to a checkout we cannot record
     return json({ url: session.url }, 200, headers);
   } catch (e) {
     const err = e as HttpError & { raw?: { message?: string } };

@@ -68,6 +68,7 @@
   .ev-qty button:disabled { color: #bbb; cursor: default; }
   .ev-qty output { min-width: 28px; text-align: center; font-weight: 700; }
   .ev-tk-err { grid-column: 1 / -1; font-size: .85rem; color: #b3261e; }
+  .ev-tk-err.ev-tk-mail { color: var(--bh-ink-2, #3d4a44); background: #f6f4ec; border: 1px solid #e7e0c8; border-radius: 10px; padding: 10px 12px; }
   .ev-bt { position: fixed; inset: 0; z-index: 1001; background: rgba(0,20,15,.6); display: grid; place-items: center; padding: 16px; }
   .ev-bt[hidden] { display: none; }
   .ev-bt-box { width: min(520px, 100%); max-height: 92vh; overflow: auto; background: #fff; border-radius: 18px; padding: clamp(20px, 4vw, 30px); box-shadow: 0 40px 80px -30px rgba(0,0,0,.5); position: relative; }
@@ -199,6 +200,7 @@
       var data = await callCheckout({ event_id: CUR_EVENT.id, quantity: 1 });
       if (data && data.url) { location.href = data.url; return; }
       if (data && data.code === 'use_bank_transfer') { btn.disabled = false; btn.textContent = t; openBank({ ticket_id: null, quantity: 1, label: CUR_EVENT.title, unit: Number(CUR_EVENT.price_amount), currency: CUR_EVENT.currency || 'SGD' }); return; }
+      if (data && data.code === 'reserve_by_email') { btn.disabled = false; btn.textContent = t; var p0 = btn.parentNode.querySelector('.ev-tk-mail'); if (p0) p0.remove(); btn.insertAdjacentHTML('afterend', reserveMail(data)); return; }
       throw new Error((data && data.error) || 'Checkout could not start. Please try again.');
     } catch (err) { alert(err.message); btn.disabled = false; btn.textContent = t; }
   };
@@ -209,6 +211,11 @@
     var data = res.data;
     if ((!data || (!data.url && !data.reserved)) && res.error && res.error.context && typeof res.error.context.json === 'function') data = await res.error.context.json().catch(function () { return null; });
     return data || { error: 'Checkout could not start. Please try again.' };
+  }
+  function reserveMail(d) {
+    var subj = 'Ticket reservation: ' + (d.label || (CUR_EVENT && CUR_EVENT.title) || 'BANAHUB event') + (d.quantity > 1 ? ' × ' + d.quantity : '');
+    var bodyTxt = 'Hi BANAHUB team,\n\nI would like to reserve: ' + (d.label || '') + '\nQuantity: ' + (d.quantity || 1) + (d.amount ? '\nAmount: ' + d.currency + ' ' + d.amount : '') + '\n\nName:\nCompany:\nPhone:\n\nPlease send me the payment details.\n';
+    return '<div class="ev-tk-err ev-tk-mail" role="status">' + esc(d.error) + ' <a class="bh-btn bh-btn-primary" style="margin-top:8px" href="mailto:hello@banahub.com?subject=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(bodyTxt) + '">Reserve by email</a></div>';
   }
   function money(cur, n) { return esc(cur) + ' ' + Number(n).toLocaleString(undefined, { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
   function openBank(order) {
@@ -294,13 +301,14 @@
         return;
       }
       if (!b) return;
-      var err = row.querySelector('.ev-tk-err'); if (err) err.remove();
+      row.querySelectorAll('.ev-tk-err').forEach(function (x) { x.remove(); });
       var label = b.textContent; b.disabled = true; b.textContent = 'Opening checkout…';
       try {
         var qn = +(out ? out.textContent : 1), tk = list.find(function (x) { return x.id === b.dataset.buy; });
         var data = await callCheckout({ event_id: e.id, ticket_id: b.dataset.buy, quantity: qn });
         if (data && data.url) { location.href = data.url; return; }
         if (data && data.code === 'use_bank_transfer') { b.disabled = false; b.textContent = label; openBank({ ticket_id: tk.id, quantity: qn, label: tk.name, unit: Number(tk.price_amount), currency: tk.currency }); return; }
+        if (data && data.code === 'reserve_by_email') { b.disabled = false; b.textContent = label; row.insertAdjacentHTML('beforeend', reserveMail(data)); return; }
         throw new Error((data && data.error) || 'Checkout could not start. Please try again.');
       } catch (er) {
         row.insertAdjacentHTML('beforeend', '<div class="ev-tk-err" role="alert">' + esc(er.message) + '</div>');

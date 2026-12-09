@@ -284,7 +284,7 @@ create or replace function public.ws_comp(p_ws uuid) returns boolean language sq
 $$;
 create or replace function public.ws_status(p_ws uuid) returns text language sql stable security definer set search_path = public as $$
   select case
-    when coalesce(s.status, 'free') not in ('active','trialing') and public.ws_comp(p_ws) then 'active'
+    when public.ws_comp(p_ws) and not (coalesce(s.status, 'free') = 'active' and coalesce(s.source, '') = 'stripe') then 'active'  -- complimentary access always wins over a trial or lapse
     when s.workspace_id is null then 'free'
     when s.status = 'trialing' and s.trial_ends_at is not null and s.trial_ends_at < now() then 'cancelled'
     when s.status = 'active' and s.source = 'manual' and s.access_until is not null and s.access_until < now() then 'cancelled'

@@ -4,6 +4,7 @@ alter table public.transactions add column if not exists confirmation_error text
 
 create table if not exists public.hook_secrets (name text primary key, secret text not null);
 alter table public.hook_secrets enable row level security; -- no policies: only the service role can read
+revoke all on public.hook_secrets from anon, authenticated;
 insert into public.hook_secrets (name, secret) values ('ticket_email', encode(extensions.gen_random_bytes(32), 'hex')) on conflict (name) do nothing;
 
 create or replace function public.tg_ticket_paid_email() returns trigger

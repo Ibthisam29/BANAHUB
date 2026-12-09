@@ -42,7 +42,19 @@ async function onCheckoutCompleted(s: Stripe.Checkout.Session) {
       stripe_customer_id: cid(s.customer as string | Stripe.Customer | null), paid_at: new Date().toISOString(),
       payment_method: s.payment_method_types?.length === 1 ? s.payment_method_types[0] : null,
       revenue_source: s.metadata?.item_type === "capital_campaign" ? "advisory" : s.metadata?.item_type === "program" ? "programme" : s.metadata?.item_type === "sponsorship_package" ? "sponsorship" : s.metadata?.item_type || null,
-    }).eq("stripe_session_id", s.id).neq("status", "completed");
+    }).eq("stripe_session_id", s.id).neq("status", "completed").select("id");
+    // safety net: paid session with no matching row (e.g. the pending insert failed) — record it so the payment is never lost
+    const { count } = await db.from("transactions").select("id", { count: "exact", head: true }).eq("stripe_session_id", s.id);
+    if (!count && s.metadata?.item_type === "event") {
+      await db.from("transactions").insert({
+        user_id: s.metadata.user_id || null, email: s.customer_details?.email || s.customer_email || null, type: "event_registration", item_type: "event",
+        item_id: s.metadata.item_id || null, ticket_id: s.metadata.ticket_id || null, quantity: Number(s.metadata.quantity || 1),
+        amount: (s.amount_total || 0) / 100, currency: (s.currency || "sgd").toUpperCase(), stripe_session_id: s.id, status: "pending", revenue_source: "event",
+        description: "Event ticket (recorded from Stripe)",
+      });
+      await db.from("transactions").update({ status: "completed", paid_at: new Date().toISOString(), stripe_payment_intent_id: cid(s.payment_intent as string | Stripe.PaymentIntent | null) }).eq("stripe_session_id", s.id);
+      await task(`Check ticket payment recorded from Stripe: ${s.customer_details?.email || s.id}`, 1, "high", "A paid Stripe checkout had no pending row; it was recorded automatically. Verify the attendee.");
+    }
     if (s.metadata?.product_family === "capital_campaign" && s.metadata?.raise_id) {
       const { data: r } = await db.from("deal_rooms").select("id, company_name, name, pipeline_stage, campaign_status").eq("id", s.metadata.raise_id).maybeSingle();
       if (r && !["paid", "active", "completed"].includes(r.campaign_status || "")) {
@@ -89,6 +101,11 @@ Deno.serve(async (req) => {
     switch (event.type) {
       case "checkout.session.completed":
       case "checkout.session.async_payment_succeeded": await onCheckoutCompleted(o as Stripe.Checkout.Session); break;
+      case "checkout.session.async_payment_failed":
+        // PayNow (async) payment was not completed: release the pending ticket so the seat is not held
+        await db.from("transactions").update({ status: "failed" }).eq("stripe_session_id", (o as Stripe.Checkout.Session).id).in("status", ["pending"]);
+        await db.from("deal_rooms").update({ campaign_status: null }).eq("campaign_session", (o as Stripe.Checkout.Session).id).eq("campaign_status", "awaiting_payment");
+        break;
       case "checkout.session.expired":
         await db.from("transactions").update({ status: "failed" }).eq("stripe_session_id", (o as Stripe.Checkout.Session).id).eq("status", "pending");
         await db.from("deal_rooms").update({ campaign_status: null }).eq("campaign_session", (o as Stripe.Checkout.Session).id).eq("campaign_status", "awaiting_payment");
