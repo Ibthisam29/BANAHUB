@@ -1,5 +1,5 @@
 // BANAHUB event tickets → Stripe Checkout (card, plus PayNow for SGD). Guests can buy; a signed-in member is linked.
-// POST { event_id, ticket_id?, quantity, email?, name? }  →  { url }
+// POST { event_id, ticket_id?, quantity, email?, name?, method?: 'card' | 'bank_transfer' }  →  { url } | { reserved, reference, bank }
 // The price ALWAYS comes from public.event_tickets (or events.price_amount for events without ticket types).
 // Payment is confirmed only by stripe-webhook (checkout.session.completed flips the pending transaction to completed).
 import { db, json, paymentsReady, SITE_URL, stripe } from "../_shared/stripe.ts";
@@ -54,9 +54,41 @@ Deno.serve(async (req) => {
     if (remaining != null && qty > remaining) throw new HttpError(409, remaining > 0 ? `Only ${remaining} left for this ticket` : "This ticket is sold out");
     if (!(unit > 0)) throw new HttpError(400, "This ticket is free — use the registration link on the event page");
 
+    const { data: ps } = await db.from("payment_settings").select("*").eq("id", 1).maybeSingle();
+    const bankOn = !!(ps?.bank_transfer_enabled && (ps.account_number || ps.paynow_uen));
+
+    // Bank transfer / PayNow to BANAHUB's own account: reserve the tickets, show the payment details and a reference
+    if (body.method === "bank_transfer") {
+      if (!bankOn) throw new HttpError(400, "Bank transfer is not available for this event. Please email hello@banahub.com.");
+      if (!name || name.length < 2) throw new HttpError(400, "Please enter your full name");
+      if (!email) throw new HttpError(400, "Please enter your email so we can send your ticket");
+      const amount = Math.round(unit * qty * 100) / 100;
+      const since = new Date(Date.now() - 10 * 60_000).toISOString();
+      const { data: dup } = await db.from("transactions").select("reference, amount, currency, hold_until").eq("email", email).eq("item_id", eventId).eq("status", "reserved")
+        .eq("payment_method", "bank_transfer").gte("created_at", since).limit(1);
+      let ref = dup?.[0]?.reference as string | undefined, hold = dup?.[0]?.hold_until as string | undefined;
+      if (!ref) {
+        hold = new Date(Date.now() + (ps!.hold_days || 3) * 864e5).toISOString();
+        for (let i = 0; i < 5 && !ref; i++) {
+          const r = "BH-" + crypto.getRandomValues(new Uint32Array(1))[0].toString(36).toUpperCase().padStart(6, "0").slice(-6);
+          const { error } = await db.from("transactions").insert({
+            user_id: userId, email, buyer_name: name, type: "event_registration", item_type: "event", item_id: eventId, ticket_id: ticketId,
+            quantity: qty, amount, currency, status: "reserved", payment_method: "bank_transfer", reference: r, hold_until: hold,
+            revenue_source: "event", description: `${label}${qty > 1 ? ` × ${qty}` : ""} (${name})`,
+          });
+          if (!error) ref = r; else if (!/duplicate|unique/i.test(error.message)) throw error;
+        }
+        if (!ref) throw new Error("could not create reference");
+        await db.from("admin_notifications").insert({ title: "Ticket reserved — bank transfer", body: `${name} <${email}> reserved ${qty} × ${label} — ${currency} ${amount}. Reference ${ref}. Confirm in Admin OS → Payments when the money arrives.` });
+      }
+      return json({ reserved: true, reference: ref, amount, currency, quantity: qty, label, hold_until: hold,
+        bank: { account_name: ps!.account_name, bank_name: ps!.bank_name, account_number: ps!.account_number, swift_code: ps!.swift_code, paynow_uen: ps!.paynow_uen, paynow_qr_url: ps!.paynow_qr_url, instructions: ps!.instructions } }, 200, headers);
+    }
+
     const ready = await paymentsReady();
     if (!ready.ok || !ready.card) {
       console.error("event checkout unavailable", ready.reason);
+      if (bankOn) return json({ error: "Card payment is not available right now. You can pay by bank transfer or PayNow instead.", code: "use_bank_transfer", bank_transfer: true }, 409, headers);
       throw new HttpError(503, "Online ticket payment is not available just yet. Please email hello@banahub.com to reserve your place.");
     }
     const methods = currency === "SGD" && ready.paynow ? ["card", "paynow"] : ["card"];

@@ -68,6 +68,26 @@
   .ev-qty button:disabled { color: #bbb; cursor: default; }
   .ev-qty output { min-width: 28px; text-align: center; font-weight: 700; }
   .ev-tk-err { grid-column: 1 / -1; font-size: .85rem; color: #b3261e; }
+  .ev-bt { position: fixed; inset: 0; z-index: 1001; background: rgba(0,20,15,.6); display: grid; place-items: center; padding: 16px; }
+  .ev-bt[hidden] { display: none; }
+  .ev-bt-box { width: min(520px, 100%); max-height: 92vh; overflow: auto; background: #fff; border-radius: 18px; padding: clamp(20px, 4vw, 30px); box-shadow: 0 40px 80px -30px rgba(0,0,0,.5); position: relative; }
+  .ev-bt-box h2 { font: 500 1.6rem 'Newsreader', Georgia, serif; color: var(--bh-em); margin: 0 0 6px; padding-right: 40px; }
+  .ev-bt-box .sum { display: flex; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 12px; background: var(--bh-cream); margin: 14px 0; font-size: .92rem; }
+  .ev-bt-box .sum b { font-size: 1.05rem; color: var(--bh-em); white-space: nowrap; }
+  .ev-bt-box label { display: block; font: 700 .78rem 'Manrope', sans-serif; color: var(--bh-ink); margin: 12px 0 4px; }
+  .ev-bt-box input { width: 100%; padding: 11px 12px; border: 1px solid var(--bh-line-2); border-radius: 10px; font: 500 .95rem 'Manrope', sans-serif; }
+  .ev-bt-box input:focus { outline: none; border-color: var(--bh-em-2); box-shadow: var(--bh-focus); }
+  .ev-bt-x { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--bh-cream); cursor: pointer; display: grid; place-items: center; }
+  .ev-bank { display: grid; gap: 2px; border: 1px solid var(--bh-line-2); border-radius: 12px; padding: 6px 14px; margin: 12px 0; }
+  .ev-bank div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--bh-line); font-size: .9rem; align-items: center; }
+  .ev-bank div:last-child { border-bottom: 0; }
+  .ev-bank span { color: var(--bh-muted); }
+  .ev-bank b { text-align: right; overflow-wrap: anywhere; }
+  .ev-bank button { margin-left: 8px; border: 1px solid var(--bh-line-2); background: #fff; border-radius: 6px; font: 700 .7rem 'Manrope', sans-serif; padding: 3px 7px; cursor: pointer; }
+  .ev-ref { text-align: center; padding: 14px; border-radius: 12px; background: var(--bh-em, #003527); color: #fff; margin: 12px 0; }
+  .ev-ref small { display: block; color: rgba(255,255,255,.7); font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; }
+  .ev-ref b { font: 600 1.6rem 'Manrope', monospace; letter-spacing: .08em; color: #e9c349; }
+  .ev-bt-box .qr { display: block; max-width: 220px; margin: 10px auto; border-radius: 10px; border: 1px solid var(--bh-line); }
   @media (max-width: 640px) { .ev-tk { grid-template-columns: minmax(0, 1fr) auto; } .ev-tk .buy { grid-column: 1 / -1; justify-content: space-between; } .ev-tk .buy .bh-btn { flex: 1; justify-content: center; } }
   @media (max-width: 900px) {
     .ev-grid, .ev-body { grid-template-columns: minmax(0, 1fr); }
@@ -134,6 +154,12 @@
     </section>
   </article>
 
+  <div class="ev-bt" id="ev-bt" hidden role="dialog" aria-modal="true" aria-labelledby="ev-bt-h">
+    <div class="ev-bt-box">
+      <button type="button" class="ev-bt-x" id="ev-bt-x" aria-label="Close"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
+      <div id="ev-bt-body"></div>
+    </div>
+  </div>
   <div class="ev-lb" id="ev-lb" hidden role="dialog" aria-modal="true" aria-label="Event poster">
     <img id="ev-lb-img" alt=""/>
     <button type="button" id="ev-lb-close" aria-label="Close"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
@@ -170,14 +196,58 @@
   window.evBuySingle = async function (btn) {
     var t = btn.textContent; btn.disabled = true; btn.textContent = 'Opening checkout…';
     try {
-      var c = await window.getBanaSupabaseClient();
-      var res = await c.functions.invoke('event-checkout', { body: { event_id: CUR_EVENT.id, quantity: 1 } });
-      var data = res.data;
-      if ((!data || !data.url) && res.error && res.error.context && typeof res.error.context.json === 'function') data = await res.error.context.json().catch(function () { return null; });
+      var data = await callCheckout({ event_id: CUR_EVENT.id, quantity: 1 });
       if (data && data.url) { location.href = data.url; return; }
+      if (data && data.code === 'use_bank_transfer') { btn.disabled = false; btn.textContent = t; openBank({ ticket_id: null, quantity: 1, label: CUR_EVENT.title, unit: Number(CUR_EVENT.price_amount), currency: CUR_EVENT.currency || 'SGD' }); return; }
       throw new Error((data && data.error) || 'Checkout could not start. Please try again.');
     } catch (err) { alert(err.message); btn.disabled = false; btn.textContent = t; }
   };
+  // ---- pay by bank transfer / PayNow to BANAHUB's account (offered when card checkout is not available)
+  async function callCheckout(body) {
+    var c = await window.getBanaSupabaseClient();
+    var res = await c.functions.invoke('event-checkout', { body: body });
+    var data = res.data;
+    if ((!data || (!data.url && !data.reserved)) && res.error && res.error.context && typeof res.error.context.json === 'function') data = await res.error.context.json().catch(function () { return null; });
+    return data || { error: 'Checkout could not start. Please try again.' };
+  }
+  function money(cur, n) { return esc(cur) + ' ' + Number(n).toLocaleString(undefined, { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
+  function openBank(order) {
+    var bt = $('ev-bt'), body = $('ev-bt-body');
+    var close = function () { bt.hidden = true; document.body.style.overflow = ''; };
+    $('ev-bt-x').onclick = close; bt.onclick = function (ev) { if (ev.target === bt) close(); };
+    document.addEventListener('keydown', function k(ev) { if (ev.key === 'Escape' && !bt.hidden) close(); });
+    body.innerHTML = '<h2 id="ev-bt-h">Pay by bank transfer or PayNow</h2><p class="bh-small">Card payment is not available right now. Reserve your ' + (order.quantity > 1 ? 'tickets' : 'ticket') + ' and pay straight into BANAHUB\'s account. We email your confirmation once the payment arrives.</p>' +
+      '<div class="sum"><span>' + esc(order.label) + (order.quantity > 1 ? ' × ' + order.quantity : '') + '</span><b>' + money(order.currency, order.unit * order.quantity) + '</b></div>' +
+      '<form id="ev-bt-f" novalidate><label for="ev-bt-n">Full name</label><input id="ev-bt-n" autocomplete="name" required maxlength="120"/>' +
+      '<label for="ev-bt-e">Email</label><input id="ev-bt-e" type="email" autocomplete="email" required maxlength="200"/>' +
+      '<div class="ev-tk-err" id="ev-bt-err" role="alert" style="margin-top:10px"></div>' +
+      '<div class="bh-actions" style="margin-top:16px"><button class="bh-btn bh-btn-primary" type="submit" id="ev-bt-go">Reserve and show payment details</button></div></form>';
+    bt.hidden = false; document.body.style.overflow = 'hidden'; setTimeout(function () { $('ev-bt-n').focus(); }, 30);
+    $('ev-bt-f').onsubmit = async function (ev) {
+      ev.preventDefault();
+      var n = $('ev-bt-n').value.trim(), em = $('ev-bt-e').value.trim(), err = $('ev-bt-err'), go = $('ev-bt-go');
+      err.textContent = '';
+      if (n.length < 2) { err.textContent = 'Please enter your full name.'; return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { err.textContent = 'Please enter a valid email.'; return; }
+      go.disabled = true; go.textContent = 'Reserving…';
+      var d = await callCheckout({ event_id: CUR_EVENT.id, ticket_id: order.ticket_id, quantity: order.quantity, name: n, email: em, method: 'bank_transfer' }).catch(function (e) { return { error: e.message }; });
+      if (!d.reserved) { err.textContent = d.error || 'Could not reserve. Please try again.'; go.disabled = false; go.textContent = 'Reserve and show payment details'; return; }
+      var b = d.bank || {}, row = function (l, v, copy) { return v ? '<div><span>' + l + '</span><b>' + esc(v) + (copy ? '<button type="button" data-copy="' + esc(v) + '">Copy</button>' : '') + '</b></div>' : ''; };
+      body.innerHTML = '<h2 id="ev-bt-h">Reserved — complete your payment</h2>' +
+        '<p class="bh-small">Your place is held until <b>' + esc(when(d.hold_until)) + '</b>. Please include the reference below so we can match your payment.</p>' +
+        '<div class="ev-ref"><small>Payment reference</small><b>' + esc(d.reference) + '</b></div>' +
+        '<div class="sum"><span>Amount to pay</span><b>' + money(d.currency, d.amount) + '</b></div>' +
+        (b.paynow_uen || b.paynow_qr_url ? '<h3 class="bh-h3" style="margin-top:14px">PayNow</h3>' + (b.paynow_qr_url && /^https:/.test(b.paynow_qr_url) ? '<img class="qr" src="' + esc(b.paynow_qr_url) + '" alt="PayNow QR code"/>' : '') + '<div class="ev-bank">' + row('PayNow UEN', b.paynow_uen, true) + row('Reference', d.reference, true) + '</div>' : '') +
+        (b.account_number ? '<h3 class="bh-h3" style="margin-top:14px">Bank transfer</h3><div class="ev-bank">' + row('Account name', b.account_name) + row('Bank', b.bank_name) + row('Account number', b.account_number, true) + row('SWIFT', b.swift_code, true) + row('Reference', d.reference, true) + '</div>' : '') +
+        (b.instructions ? '<p class="bh-small" style="white-space:pre-line">' + esc(b.instructions) + '</p>' : '') +
+        '<p class="bh-small">A copy of these details is not emailed automatically, so please save or screenshot this page. Questions: <a href="mailto:hello@banahub.com?subject=' + encodeURIComponent('Payment ' + d.reference) + '">hello@banahub.com</a></p>' +
+        '<div class="bh-actions"><button class="bh-btn bh-btn-secondary" type="button" id="ev-bt-done">Done</button></div>';
+      $('ev-bt-done').onclick = close;
+      body.onclick = function (e2) { var cp = e2.target.closest('[data-copy]'); if (!cp) return; try { navigator.clipboard.writeText(cp.dataset.copy); cp.textContent = 'Copied'; setTimeout(function () { cp.textContent = 'Copy'; }, 1500); } catch (x) {} };
+      body.scrollTop = 0;
+    };
+  }
+
   // ---- ticket types (Admin OS → Events → Tickets). Prices shown here are informational; checkout re-reads them server-side.
   async function loadTickets(e, past) {
     var list = [], av = {};
@@ -227,11 +297,10 @@
       var err = row.querySelector('.ev-tk-err'); if (err) err.remove();
       var label = b.textContent; b.disabled = true; b.textContent = 'Opening checkout…';
       try {
-        var c = await window.getBanaSupabaseClient();
-        var res = await c.functions.invoke('event-checkout', { body: { event_id: e.id, ticket_id: b.dataset.buy, quantity: +(out ? out.textContent : 1) } });
-        var data = res.data;
-        if ((!data || !data.url) && res.error && res.error.context && typeof res.error.context.json === 'function') data = await res.error.context.json().catch(function () { return null; });
+        var qn = +(out ? out.textContent : 1), tk = list.find(function (x) { return x.id === b.dataset.buy; });
+        var data = await callCheckout({ event_id: e.id, ticket_id: b.dataset.buy, quantity: qn });
         if (data && data.url) { location.href = data.url; return; }
+        if (data && data.code === 'use_bank_transfer') { b.disabled = false; b.textContent = label; openBank({ ticket_id: tk.id, quantity: qn, label: tk.name, unit: Number(tk.price_amount), currency: tk.currency }); return; }
         throw new Error((data && data.error) || 'Checkout could not start. Please try again.');
       } catch (er) {
         row.insertAdjacentHTML('beforeend', '<div class="ev-tk-err" role="alert">' + esc(er.message) + '</div>');

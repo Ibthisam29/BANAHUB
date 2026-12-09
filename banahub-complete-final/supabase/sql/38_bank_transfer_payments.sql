@@ -1,0 +1,4 @@
+-- 38: bank transfer / PayNow fallback for event tickets (applied via MCP migration 38_bank_transfer_payments).
+-- payment_settings (admin-only bank details), transactions.reference/buyer_name/hold_until,
+-- event_ticket_availability counts 'reserved' until hold_until, admin_set_reservation() to confirm or release.
+-- See migration history in Supabase for the exact statements.
