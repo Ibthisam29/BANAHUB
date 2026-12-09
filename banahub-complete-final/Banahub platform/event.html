@@ -49,6 +49,26 @@
   .ev-lb img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; }
   .ev-lb button { position: absolute; top: 14px; right: 14px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255,255,255,.14); color: #fff; cursor: pointer; display: grid; place-items: center; }
   .ev-state { padding: 120px 0; text-align: center; }
+  .ev-tix { display: grid; gap: 12px; }
+  .ev-tix-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+  .ev-tk { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 18px; align-items: center; padding: 18px 20px; border: 1px solid var(--bh-line-2); border-radius: 16px; background: #fff; transition: border-color .2s, box-shadow .2s; }
+  .ev-tk:hover { border-color: var(--bh-em-2); box-shadow: 0 16px 34px -26px rgba(0,40,30,.5); }
+  .ev-tk.off { opacity: .6; background: var(--bh-cream); }
+  .ev-tk h3 { font: 700 1.05rem 'Manrope', sans-serif; color: var(--bh-em); margin: 0; }
+  .ev-tk p { margin: 4px 0 0; font-size: .88rem; color: var(--bh-muted); }
+  .ev-tk .st { display: inline-flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .ev-tk .st span { font: 700 .7rem 'Manrope', sans-serif; padding: 3px 8px; border-radius: 999px; background: rgba(10,92,64,.1); color: var(--bh-em-2); }
+  .ev-tk .st span.warn { background: rgba(184,150,58,.18); color: #7a6018; }
+  .ev-tk .st span.out { background: rgba(0,0,0,.07); color: var(--bh-muted); }
+  .ev-tk .pr { font: 500 1.5rem/1 'Newsreader', Georgia, serif; color: var(--bh-em); text-align: right; white-space: nowrap; }
+  .ev-tk .pr small { display: block; font: 600 .72rem 'Manrope', sans-serif; color: var(--bh-muted); margin-top: 4px; }
+  .ev-tk .buy { display: flex; gap: 8px; align-items: center; }
+  .ev-qty { display: inline-flex; align-items: center; border: 1px solid var(--bh-line-2); border-radius: 10px; overflow: hidden; }
+  .ev-qty button { width: 34px; height: 40px; border: 0; background: #fff; font-size: 1.1rem; cursor: pointer; color: var(--bh-em); }
+  .ev-qty button:disabled { color: #bbb; cursor: default; }
+  .ev-qty output { min-width: 28px; text-align: center; font-weight: 700; }
+  .ev-tk-err { grid-column: 1 / -1; font-size: .85rem; color: #b3261e; }
+  @media (max-width: 640px) { .ev-tk { grid-template-columns: minmax(0, 1fr) auto; } .ev-tk .buy { grid-column: 1 / -1; justify-content: space-between; } .ev-tk .buy .bh-btn { flex: 1; justify-content: center; } }
   @media (max-width: 900px) {
     .ev-grid, .ev-body { grid-template-columns: minmax(0, 1fr); }
     .ev-poster { order: -1; }
@@ -89,6 +109,13 @@
             </button>
           </figure>
         </div>
+      </div>
+    </section>
+
+    <section class="bh-sec-sm" id="tickets" hidden style="padding-top:clamp(28px,4vw,48px)">
+      <div class="bh-wrap">
+        <div class="ev-tix-head"><h2 class="bh-h2">Tickets</h2><span class="bh-small" id="ev-tix-note">Secure checkout by Stripe · card or PayNow</span></div>
+        <div class="ev-tix" id="ev-tix"></div>
       </div>
     </section>
 
@@ -139,10 +166,82 @@
     return null;
   }
   function fact(l, v) { return v ? '<div><dt>' + l + '</dt><dd>' + v + '</dd></div>' : ''; }
-  window.startCheckout = async function (type, id, btn) {
-    var t = btn.textContent; btn.disabled = true; btn.textContent = 'Redirecting to secure checkout…';
-    try { await window.api.checkout(type, id); } catch (err) { alert(err.message || 'Could not start checkout. Please try again.'); btn.disabled = false; btn.textContent = t; }
+  var CUR_EVENT = null;
+  window.evBuySingle = async function (btn) {
+    var t = btn.textContent; btn.disabled = true; btn.textContent = 'Opening checkout…';
+    try {
+      var c = await window.getBanaSupabaseClient();
+      var res = await c.functions.invoke('event-checkout', { body: { event_id: CUR_EVENT.id, quantity: 1 } });
+      var data = res.data;
+      if ((!data || !data.url) && res.error && res.error.context && typeof res.error.context.json === 'function') data = await res.error.context.json().catch(function () { return null; });
+      if (data && data.url) { location.href = data.url; return; }
+      throw new Error((data && data.error) || 'Checkout could not start. Please try again.');
+    } catch (err) { alert(err.message); btn.disabled = false; btn.textContent = t; }
   };
+  // ---- ticket types (Admin OS → Events → Tickets). Prices shown here are informational; checkout re-reads them server-side.
+  async function loadTickets(e, past) {
+    var list = [], av = {};
+    try {
+      var c = await window.getBanaSupabaseClient();
+      var r = await Promise.all([c.from('event_tickets').select('id,name,description,price_amount,currency,quantity,max_per_order,sales_start,sales_end,sort').eq('event_id', e.id).eq('active', true).order('sort').order('created_at'),
+                                 c.rpc('event_ticket_availability', { p_event: e.id })]);
+      list = (r[0] && r[0].data) || [];
+      ((r[1] && r[1].data) || []).forEach(function (a) { av[a.ticket_id] = a; });
+    } catch (err) { console.warn('tickets', err); }
+    if (!list.length) return [];
+    var now = Date.now(), box = $('ev-tix');
+    box.innerHTML = list.map(function (t) {
+      var a = av[t.id] || {}, left = t.quantity == null ? null : (a.remaining == null ? t.quantity : a.remaining);
+      var notYet = t.sales_start && new Date(t.sales_start).getTime() > now, ended = past || (t.sales_end && new Date(t.sales_end).getTime() < now), out = left === 0;
+      var free = !(Number(t.price_amount) > 0), maxQ = Math.max(1, Math.min(t.max_per_order || 10, left == null ? 50 : left));
+      var tags = [];
+      if (out) tags.push('<span class="out">Sold out</span>');
+      else if (ended) tags.push('<span class="out">Sales ended</span>');
+      else if (notYet) tags.push('<span class="warn">On sale ' + esc(fmt(t.sales_start, { day: 'numeric', month: 'short' })) + '</span>');
+      else {
+        if (left != null && left <= 20) tags.push('<span class="warn">' + left + ' left</span>');
+        if (t.sales_end) tags.push('<span>Sales end ' + esc(fmt(t.sales_end, { day: 'numeric', month: 'short' })) + '</span>');
+      }
+      var off = out || ended || notYet, action;
+      if (off) action = '<button class="bh-btn bh-btn-secondary" disabled>' + (out ? 'Sold out' : ended ? 'Closed' : 'Coming soon') + '</button>';
+      else if (free) action = e.luma_url && /^https:/.test(e.luma_url) ? '<a class="bh-btn bh-btn-primary" href="' + esc(e.luma_url) + '" target="_blank" rel="noopener">Register free</a>'
+        : e.registration_url && /^https:/.test(e.registration_url) ? '<a class="bh-btn bh-btn-primary" href="' + esc(e.registration_url) + '" target="_blank" rel="noopener">Register free</a>'
+        : '<a class="bh-btn bh-btn-primary" href="mailto:hello@banahub.com?subject=' + encodeURIComponent('Registration: ' + e.title + ' — ' + t.name) + '">Register free</a>';
+      else action = '<span class="ev-qty" aria-label="Quantity"><button type="button" data-q="-1" aria-label="Fewer" disabled>−</button><output>1</output><button type="button" data-q="1" aria-label="More"' + (maxQ <= 1 ? ' disabled' : '') + '>+</button></span><button type="button" class="bh-btn bh-btn-primary" data-buy="' + esc(t.id) + '">Buy</button>';
+      return '<div class="ev-tk' + (off ? ' off' : '') + '" data-t="' + esc(t.id) + '" data-max="' + maxQ + '"><div><h3>' + esc(t.name) + '</h3>' + (t.description ? '<p>' + esc(t.description) + '</p>' : '') + (tags.length ? '<div class="st">' + tags.join('') + '</div>' : '') + '</div>' +
+        '<div class="pr">' + (free ? 'Free' : esc(t.currency) + ' ' + Number(t.price_amount).toLocaleString(undefined, { minimumFractionDigits: Number(t.price_amount) % 1 ? 2 : 0 })) + (free ? '' : '<small>per ticket</small>') + '</div>' +
+        '<div class="buy">' + action + '</div></div>';
+    }).join('');
+    if (!list.some(function (t) { return Number(t.price_amount) > 0; })) $('ev-tix-note').textContent = '';
+    box.onclick = async function (ev) {
+      var q = ev.target.closest('[data-q]'), b = ev.target.closest('[data-buy]');
+      var row = ev.target.closest('.ev-tk'); if (!row) return;
+      var out = row.querySelector('output');
+      if (q) {
+        var n = Math.max(1, Math.min(+row.dataset.max, +out.value + (+q.dataset.q)));
+        out.value = out.textContent = n;
+        row.querySelector('[data-q="-1"]').disabled = n <= 1; row.querySelector('[data-q="1"]').disabled = n >= +row.dataset.max;
+        return;
+      }
+      if (!b) return;
+      var err = row.querySelector('.ev-tk-err'); if (err) err.remove();
+      var label = b.textContent; b.disabled = true; b.textContent = 'Opening checkout…';
+      try {
+        var c = await window.getBanaSupabaseClient();
+        var res = await c.functions.invoke('event-checkout', { body: { event_id: e.id, ticket_id: b.dataset.buy, quantity: +(out ? out.textContent : 1) } });
+        var data = res.data;
+        if ((!data || !data.url) && res.error && res.error.context && typeof res.error.context.json === 'function') data = await res.error.context.json().catch(function () { return null; });
+        if (data && data.url) { location.href = data.url; return; }
+        throw new Error((data && data.error) || 'Checkout could not start. Please try again.');
+      } catch (er) {
+        row.insertAdjacentHTML('beforeend', '<div class="ev-tk-err" role="alert">' + esc(er.message) + '</div>');
+        b.disabled = false; b.textContent = label;
+      }
+    };
+    $('tickets').hidden = false;
+    if (location.search.indexOf('checkout=cancelled') >= 0) $('ev-tix-note').textContent = 'Checkout cancelled — nothing was charged.';
+    return list;
+  }
   function show(id) { ['ev-loading', 'ev-missing', 'ev'].forEach(function (x) { $(x).hidden = x !== id; }); }
 
   (async function () {
@@ -152,6 +251,7 @@
     var e = null;
     try { var r = await fetch('/api/events/' + encodeURIComponent(key)); if (r.ok) e = (await r.json()).event; } catch (err) {}
     if (!e) return show('ev-missing');
+    CUR_EVENT = e;
 
     document.title = e.title + ' | BANAHUB Events';
     var past = new Date(e.end_date || e.event_date).getTime() < Date.now();
@@ -190,18 +290,25 @@
     if (past) main = '';
     else if (e.invite_only) main = '<a class="bh-btn bh-btn-primary" href="mailto:hello@banahub.com?subject=' + encodeURIComponent('Invite request: ' + e.title) + '">Request an invitation</a>';
     else if (e.luma_url && /^https:/.test(e.luma_url)) main = '<a class="bh-btn bh-btn-primary" href="' + esc(e.luma_url) + '" target="_blank" rel="noopener">RSVP on Luma</a>';
-    else if (Number(e.price_amount) > 0) main = '<button class="bh-btn bh-btn-primary" onclick="startCheckout(\'event\',\'' + esc(e.id) + '\',this)">Register — ' + esc(e.currency || 'SGD') + ' ' + Number(e.price_amount).toLocaleString() + '</button>';
+    else if (Number(e.price_amount) > 0) main = '<button class="bh-btn bh-btn-primary" onclick="evBuySingle(this)">Register — ' + esc(e.currency || 'SGD') + ' ' + Number(e.price_amount).toLocaleString() + '</button>';
     else if (e.registration_url && /^https:/.test(e.registration_url)) main = '<a class="bh-btn bh-btn-primary" href="' + esc(e.registration_url) + '" target="_blank" rel="noopener">Register free</a>';
     var enq = '<a class="bh-btn bh-btn-secondary" href="mailto:hello@banahub.com?subject=' + encodeURIComponent('Enquiry: ' + e.title) + '">Enquire</a>';
     $('ev-cta').innerHTML = main + enq;
     $('ev-cta2').innerHTML = main;
 
+    var tix = await loadTickets(e, past);
+    if (tix.length && !past && !e.invite_only) {
+      var getBtn = '<a class="bh-btn bh-btn-primary" href="#tickets">Get tickets</a>';
+      $('ev-cta').innerHTML = getBtn + enq; $('ev-cta2').innerHTML = getBtn;
+    }
+    var paidT = tix.filter(function (t) { return Number(t.price_amount) > 0; });
+    var minT = paidT.length ? paidT.reduce(function (a, t) { return Number(t.price_amount) < Number(a.price_amount) ? t : a; }) : null;
     $('ev-facts').innerHTML =
       fact('Date', esc(when(e.event_date)) + (e.event_date ? '<br/>' + esc(time(e.event_date)) : '') + (e.end_date ? '<br/><span style="color:var(--bh-muted)">to ' + esc(when(e.end_date)) + '</span>' : '')) +
       fact('Location', esc(e.location || 'To be announced')) +
       fact('Format', esc(e.format || '')) +
       fact('Capacity', e.capacity ? Number(e.capacity).toLocaleString() + ' attendees' : '') +
-      fact('Admission', Number(e.price_amount) > 0 ? esc(e.currency || 'SGD') + ' ' + Number(e.price_amount).toLocaleString() : (e.invite_only ? 'By invitation' : 'Free'));
+      fact('Admission', e.invite_only ? 'By invitation' : tix.length ? (minT ? (paidT.length < tix.length ? 'Free and paid tickets' : 'From ' + esc(minT.currency) + ' ' + Number(minT.price_amount).toLocaleString()) : 'Free') + ' · ' + tix.length + ' ticket type' + (tix.length > 1 ? 's' : '') : Number(e.price_amount) > 0 ? esc(e.currency || 'SGD') + ' ' + Number(e.price_amount).toLocaleString() : 'Free');
     show('ev');
   })();
 })();
