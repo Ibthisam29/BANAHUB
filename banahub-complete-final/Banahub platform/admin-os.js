@@ -70,6 +70,8 @@
     catch (e) { OS.role = AU().role === 'admin' ? 'ceo_admin' : null; }
     try { (await q(OS.sb.from('os_role_permissions').select('role,perm').eq('role', OS.role))).forEach(r => OS.perms.add(r.perm)); } catch (e) { if (OS.role === 'ceo_admin') OS.perms.add('*'); }
     if (OS.role === 'ceo_admin') OS.perms.add('*');
+    // per-person extra permissions granted by the CEO (e.g. content.write)
+    try { const me = (await q(OS.sb.from('os_staff').select('extra_perms').eq('user_id', OS.uid).eq('active', true)))[0]; ((me && me.extra_perms) || []).forEach(p => OS.perms.add(p)); } catch (e) { }
     await loadPeople();
     injectUI();
     applyRoleVisibility();
@@ -134,6 +136,8 @@
     const ceo = OS.role === 'ceo_admin';
     // Legacy website / member / finance modules: CEO only
     document.querySelectorAll('#sidebar .nav-group').forEach(g => { if (g.id !== 'os-nav-group' && !ceo) g.style.display = 'none'; });
+    // Content editors: Insights, Events (with tickets) and Media only
+    if (!ceo && can('content.write')) contentScope();
     NAV.forEach(([id, , , area]) => {
       const b = document.querySelector(`[data-os-nav="${id}"]`); if (!b) return;
       const ok = !area || (area === 'opps' ? (can('opps.read_all') || can('opps.write') || can('referrals.read')) : area === 'companies' ? (can('companies.read_all') || can('companies.write') || can('opps.write') || can('referrals.read')) : (can('contacts.read_all') || can('contacts.write') || can('opps.write') || can('referrals.read')));
@@ -142,6 +146,21 @@
     document.querySelectorAll('[data-os-perm]').forEach(el => { el.style.display = el.getAttribute('data-os-perm').split('|').some(can) ? '' : 'none'; });
     const rb = document.querySelector(`#sidebar [onclick="nav('os-roles')"]`); if (rb) rb.style.display = ceo ? '' : 'none';
     const badge = document.querySelector('.sidebar-badge'); if (badge && OS.role) badge.textContent = roleLabel(OS.role);
+  }
+
+  // Content editors (perm content.write): Insights, Events (with tickets) and Media only; deleting stays with the CEO
+  function contentScope() {
+    const blog = document.querySelector(`#sidebar [onclick="nav('blog')"]`), grp = blog && blog.closest('.nav-group');
+    if (!grp) return;
+    const apply = () => {
+      grp.style.display = '';
+      grp.querySelectorAll('.nav-item').forEach(b => { const ok = /nav\('(blog|events|media)'\)/.test(b.getAttribute('onclick') || ''); if ((b.style.display === 'none') === ok) b.style.display = ok ? '' : 'none'; });
+    };
+    apply();
+    if (!grp.dataset.scoped) { grp.dataset.scoped = '1'; new MutationObserver(apply).observe(grp, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] }); }
+    document.body.classList.add('os-content-editor');
+    if (!document.getElementById('os-ce-css')) document.head.insertAdjacentHTML('beforeend', '<style id="os-ce-css">.os-content-editor [onclick*="deleteArticle"],.os-content-editor [onclick*="deleteEvent"],.os-content-editor [onclick*="deleteMedia"]{display:none!important}</style>');
+    ['deleteArticle', 'deleteEvent', 'deleteMedia'].forEach(f => { if (typeof window[f] === 'function' && !window[f].__ce) { const w = () => notify('Only the CEO can delete content. Unpublish it instead.', 'warn'); w.__ce = 1; window[f] = w; } });
   }
 
   // ── Loaders ───────────────────────────────────────────────────────────────
