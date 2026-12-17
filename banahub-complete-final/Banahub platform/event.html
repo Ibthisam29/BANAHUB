@@ -401,7 +401,9 @@
     else if (e.luma_url && /^https:/.test(e.luma_url)) main = '<a class="bh-btn bh-btn-primary" href="' + esc(e.luma_url) + '" target="_blank" rel="noopener">RSVP on Luma</a>';
     else if (Number(e.price_amount) > 0) main = '<button class="bh-btn bh-btn-primary" onclick="evBuySingle(this)">Register — ' + esc(e.currency || 'SGD') + ' ' + Number(e.price_amount).toLocaleString() + '</button>';
     else if (e.registration_url && /^https:/.test(e.registration_url)) main = '<a class="bh-btn bh-btn-primary" href="' + esc(e.registration_url) + '" target="_blank" rel="noopener">Register free</a>';
-    var enq = '<a class="bh-btn bh-btn-secondary" href="mailto:hello@banahub.com?subject=' + encodeURIComponent('Enquiry: ' + e.title) + '">Enquire</a>';
+    var inv = '<button type="button" class="bh-btn bh-btn-secondary" data-invite>Request an invitation</button>';
+    var enq = past ? '<a class="bh-btn bh-btn-secondary" href="mailto:hello@banahub.com?subject=' + encodeURIComponent('Enquiry: ' + e.title) + '">Enquire</a>' : (e.invite_only ? '' : inv);
+    if (!past && !main) main = inv, enq = '';
     $('ev-cta').innerHTML = main + enq;
     $('ev-cta2').innerHTML = main;
     document.querySelectorAll('[data-invite]').forEach(function (b) { b.onclick = function (ev) { ev.preventDefault(); openInvite(b); }; });
