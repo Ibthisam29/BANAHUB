@@ -965,6 +965,13 @@ body.lk .main{margin-left:var(--sidebar-w)!important;margin-top:var(--topbar-h)!
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px" id="events-grid">
         <div style="padding:40px;text-align:center;color:var(--white-muted);font-size:13px;grid-column:1/-1">Loading events…</div>
       </div>
+      <div style="margin-top:28px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px">
+          <div><div style="font-size:15px;font-weight:700;color:var(--ink)">Invitation requests</div><div style="font-size:12px;color:var(--white-muted)">From the “Request an invitation” button on invite-only event pages</div></div>
+          <button class="btn btn-ghost btn-sm" type="button" onclick="loadInviteRequests()">Refresh</button>
+        </div>
+        <div id="ev-invites"><div style="padding:20px;font-size:13px;color:var(--white-muted)">Loading…</div></div>
+      </div>
     </div>
 
     <!-- ════ MEDIA LIBRARY ══════════════════════════════════ -->
@@ -2931,6 +2938,7 @@ const SOURCE_LABELS = {
   program_request:  { label: 'Program',  color: '#1a6a6a' },
   contact_form:     { label: 'Contact',  color: '#444' },
   event_interest:   { label: 'Event',    color: '#8a1a1a' },
+  event_invitation: { label: 'Invitation', color: '#8a1a1a' },
   growth_diagnostic:   { label: 'Growth plan',     color: '#0a5c40' },
   capital_review:      { label: 'Capital review',  color: '#7a4a1a' },
   investor_network:    { label: 'Investor network', color: '#1a4d7a' },

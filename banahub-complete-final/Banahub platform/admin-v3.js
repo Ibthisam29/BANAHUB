@@ -967,6 +967,7 @@ let evTab = 'all';
 const _loadEventsBase = loadEvents;
 loadEvents = async function () {
   await _loadEventsBase();
+  try { loadInviteRequests(); } catch (e) { console.warn('invite requests', e); }
   const all = events_db || [], now = Date.now();
   const tests = { all: () => true, published: e => e.published, draft: e => !e.published,
     upcoming: e => e.event_date && new Date(e.event_date) >= now, past: e => e.event_date && new Date(e.event_date) < now };
@@ -1809,4 +1810,33 @@ async function tidyInvestors() {
   toast(`Tidied ${done} records${fail ? ` · ${fail} failed` : ''}`, fail ? 'warn' : 'success');
   logActivity('admin.investors_tidy', 'admin', `${done} records standardised`);
   loadInvestors();
+}
+
+
+// ── Events: invitation requests (enquiries with source = event_invitation) ──
+async function loadInviteRequests() {
+  const el = $('ev-invites'); if (!el) return;
+  let list = [];
+  try {
+    const d = await api('/api/admin/enquiries');
+    const all = (d && d.enquiries) || [];
+    if (all.length) enquiries_db = all;
+    list = all.filter(q => q.source === 'event_invitation');
+  } catch (e) { el.innerHTML = emptyRow('Could not load invitation requests.'); return; }
+  const n = list.filter(q => enqStatusOf(q) === 'new').length;
+  if (typeof setBadge === 'function') { try { setBadge('nb-events', n); } catch (e) {} }
+  if (!list.length) { el.innerHTML = emptyRow('No invitation requests yet.'); return; }
+  el.innerHTML = `<table class="data-table"><thead><tr><th>From</th><th>Event</th><th>Message</th><th>Status</th><th>Received</th></tr></thead><tbody>${list.map(q => {
+    const st = enqStatusOf(q), ev = (q.data && q.data.event_title) || '—';
+    return `<tr${st === 'new' ? ' style="font-weight:600"' : ''}>
+      <td><div style="color:var(--ink)">${esc(q.name || '—')}</div><div style="font-size:11px;font-family:var(--font-mono);color:var(--white-muted);font-weight:400">${esc(q.email || '')}</div>${q.company ? `<div style="font-size:11px;color:var(--white-dim);font-weight:400">${esc(q.company)}${q.title ? ' · ' + esc(q.title) : ''}</div>` : ''}</td>
+      <td style="font-size:12px;font-weight:400">${esc(ev)}</td>
+      <td style="max-width:300px;font-size:12px;font-weight:400;color:var(--white-dim)">${esc((q.message || '').slice(0, 140))}</td>
+      <td><select class="f-input f-select" style="padding:4px 8px;font-size:12px;width:130px" onchange="setInviteStatus('${esc(q.id)}',this.value)">${Object.keys(ENQ_STATUS).map(k => `<option value="${k}" ${k === st ? 'selected' : ''}>${ENQ_STATUS[k][0]}</option>`).join('')}</select></td>
+      <td style="font-size:12px;color:var(--white-muted);font-weight:400;white-space:nowrap">${fmtD(q.created_at)}</td></tr>`; }).join('')}</tbody></table>`;
+}
+async function setInviteStatus(id, status) {
+  const r = await api(`/api/admin/enquiries/${id}`, 'PATCH', { status });
+  if (!r || r.error) { toast('Update failed: ' + ((r && r.error) || ''), 'warn'); return; }
+  toast(`Marked ${ENQ_STATUS[status][0].toLowerCase()}`, 'success'); loadInviteRequests();
 }
