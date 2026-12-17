@@ -1813,29 +1813,35 @@ async function tidyInvestors() {
 }
 
 
-// ── Events: invitation requests (enquiries with source = event_invitation) ──
-let invEvent = '';
+// ── Events: invitation requests (enquiries with source = event_invitation), per event ──
+let invFilter = '', inviteReqs = [];
 async function loadInviteRequests() {
   const el = $('ev-invites'); if (!el) return;
-  let list = [];
   try {
     const d = await api('/api/admin/enquiries');
     const all = (d && d.enquiries) || [];
     if (all.length) enquiries_db = all;
-    list = all.filter(q => q.source === 'event_invitation');
+    inviteReqs = all.filter(q => q.source === 'event_invitation');
   } catch (e) { el.innerHTML = emptyRow('Could not load invitation requests.'); return; }
-  const by = {}; list.forEach(q => { const k = q.data && q.data.event_id; if (k) by[k] = (by[k] || 0) + 1; });
-  document.querySelectorAll('#events-grid [onclick*="editEvent(\'"]').forEach(b => {
-    const m = b.getAttribute('onclick').match(/editEvent\('([^']+)'\)/); if (!m || b.parentNode.querySelector('[data-inv]')) return;
-    b.insertAdjacentHTML('beforebegin', `<button class="btn btn-ghost btn-sm" data-inv type="button" onclick="showInvites('${m[1]}')">Requests (${by[m[1]] || 0})</button>`);
+  const evId = q => (q.data && q.data.event_id) || '';
+  const n = inviteReqs.filter(q => enqStatusOf(q) === 'new').length;
+  try { setBadge('nb-events', n); } catch (e) {}
+  // per-event counts on the event cards
+  document.querySelectorAll('#events-grid [onclick*="editEvent"]').forEach(b => {
+    const m = (b.getAttribute('onclick') || '').match(/editEvent\('([^']+)'\)/); if (!m) return;
+    const old = b.parentNode.querySelector('[data-req-btn]'); if (old) old.remove();
+    const ev = (events_db || []).find(x => x.id === m[1]);
+    const c = inviteReqs.filter(q => evId(q) === m[1]).length;
+    if (!c && !(ev && ev.invite_only)) return;
+    b.insertAdjacentHTML('beforebegin', `<button class="btn btn-ghost btn-sm" data-req-btn type="button" onclick="viewEventRequests('${esc(m[1])}')"><span class="material-symbols-outlined" style="font-size:14px">mail</span>Requests (${c})</button>`);
   });
-  const evs = [...new Map(list.map(q => [q.data && q.data.event_id, q.data && q.data.event_title])).entries()].filter(x => x[0]);
-  const all = list; if (invEvent) list = list.filter(q => q.data && q.data.event_id === invEvent);
-  const n = all.filter(q => enqStatusOf(q) === 'new').length;
-  if (typeof setBadge === 'function') { try { setBadge('nb-events', n); } catch (e) {} }
-  const sel = `<div style="margin-bottom:10px"><select class="f-input f-select" style="width:auto;min-width:240px" onchange="showInvites(this.value,true)"><option value="">All events (${all.length})</option>${evs.map(([id, t]) => `<option value="${esc(id)}" ${id === invEvent ? 'selected' : ''}>${esc(t || id)}</option>`).join('')}</select></div>`;
-  if (!list.length) { el.innerHTML = sel + emptyRow('No invitation requests yet.'); return; }
-  el.innerHTML = sel + `<table class="data-table"><thead><tr><th>From</th><th>Event</th><th>Message</th><th>Status</th><th>Received</th></tr></thead><tbody>${list.map(q => {
+  const titles = {}; inviteReqs.forEach(q => { if (evId(q)) titles[evId(q)] = (q.data && q.data.event_title) || evId(q); });
+  (events_db || []).forEach(e => { if (e.invite_only) titles[e.id] = e.title; });
+  const list = invFilter ? inviteReqs.filter(q => evId(q) === invFilter) : inviteReqs;
+  const filt = `<select class="f-input f-select" style="padding:4px 8px;font-size:12px;max-width:260px" onchange="invFilter=this.value;loadInviteRequests()"><option value="">All events (${inviteReqs.length})</option>${Object.keys(titles).map(id => `<option value="${esc(id)}" ${id === invFilter ? 'selected' : ''}>${esc(titles[id])} (${inviteReqs.filter(q => evId(q) === id).length})</option>`).join('')}</select>`;
+  const fh = $('ev-invites-filter'); if (fh) fh.innerHTML = filt;
+  if (!list.length) { el.innerHTML = emptyRow(invFilter ? 'No requests for this event yet.' : 'No invitation requests yet.'); return; }
+  el.innerHTML = `<table class="data-table"><thead><tr><th>From</th><th>Event</th><th>Message</th><th>Status</th><th>Received</th></tr></thead><tbody>${list.map(q => {
     const st = enqStatusOf(q), ev = (q.data && q.data.event_title) || '—';
     return `<tr${st === 'new' ? ' style="font-weight:600"' : ''}>
       <td><div style="color:var(--ink)">${esc(q.name || '—')}</div><div style="font-size:11px;font-family:var(--font-mono);color:var(--white-muted);font-weight:400">${esc(q.email || '')}</div>${q.company ? `<div style="font-size:11px;color:var(--white-dim);font-weight:400">${esc(q.company)}${q.title ? ' · ' + esc(q.title) : ''}</div>` : ''}</td>
@@ -1844,10 +1850,12 @@ async function loadInviteRequests() {
       <td><select class="f-input f-select" style="padding:4px 8px;font-size:12px;width:130px" onchange="setInviteStatus('${esc(q.id)}',this.value)">${Object.keys(ENQ_STATUS).map(k => `<option value="${k}" ${k === st ? 'selected' : ''}>${ENQ_STATUS[k][0]}</option>`).join('')}</select></td>
       <td style="font-size:12px;color:var(--white-muted);font-weight:400;white-space:nowrap">${fmtD(q.created_at)}</td></tr>`; }).join('')}</tbody></table>`;
 }
+function viewEventRequests(id) {
+  invFilter = id; loadInviteRequests();
+  const el = $('ev-invites-wrap'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
 async function setInviteStatus(id, status) {
   const r = await api(`/api/admin/enquiries/${id}`, 'PATCH', { status });
   if (!r || r.error) { toast('Update failed: ' + ((r && r.error) || ''), 'warn'); return; }
   toast(`Marked ${ENQ_STATUS[status][0].toLowerCase()}`, 'success'); loadInviteRequests();
 }
-
-function showInvites(id, noScroll) { invEvent = id || ''; loadInviteRequests().then(() => { if (!noScroll) { const el = $('ev-invites'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }); }

@@ -965,10 +965,10 @@ body.lk .main{margin-left:var(--sidebar-w)!important;margin-top:var(--topbar-h)!
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px" id="events-grid">
         <div style="padding:40px;text-align:center;color:var(--white-muted);font-size:13px;grid-column:1/-1">Loading events…</div>
       </div>
-      <div style="margin-top:28px">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px">
-          <div><div style="font-size:15px;font-weight:700;color:var(--ink)">Invitation requests</div><div style="font-size:12px;color:var(--white-muted)">From the “Request an invitation” button on invite-only event pages</div></div>
-          <button class="btn btn-ghost btn-sm" type="button" onclick="loadInviteRequests()">Refresh</button>
+      <div style="margin-top:28px" id="ev-invites-wrap">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+          <div><div style="font-size:15px;font-weight:700;color:var(--ink)">Invitation requests</div><div style="font-size:12px;color:var(--white-muted)">Submissions from the “Request an invitation” form on invite-only event pages</div></div>
+          <div style="display:flex;gap:8px;align-items:center"><span id="ev-invites-filter"></span><button class="btn btn-ghost btn-sm" type="button" onclick="loadInviteRequests()">Refresh</button></div>
         </div>
         <div id="ev-invites"><div style="padding:20px;font-size:13px;color:var(--white-muted)">Loading…</div></div>
       </div>
