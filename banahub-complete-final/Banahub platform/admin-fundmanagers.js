@@ -102,7 +102,6 @@
     fmSearch: v => { S.q = v; clearTimeout(t); t = setTimeout(() => { draw(); const i = $('fm-q'); if (i) { i.focus(); i.setSelectionRange(v.length, v.length); } }, 200); },
     fmEdit: edit, fmSave: save, fmAddPartner: () => $('fm-partners').insertAdjacentHTML('beforeend', partnerRow()),
   });
-  (function wait(n) { if (!inject() && n < 60) setTimeout(() => wait(n + 1), 300); })(0);
 
   const MODAL = `<div id="modal-fm" class="modal-overlay" style="display:none;z-index:1050" onclick="if(event.target===this)closeModal('modal-fm')"><div class="modal modal-lg" style="max-width:760px">
     <div class="modal-header"><div><div class="modal-title" id="fm-h">Fund manager</div><div class="modal-sub">Profile and the companies this fund manager is partnering with</div></div><button class="modal-close" onclick="closeModal('modal-fm')">✕</button></div>
@@ -118,4 +117,5 @@
     </div>
     <div class="modal-footer"><button class="btn btn-ghost" onclick="closeModal('modal-fm')">Cancel</button><button class="btn btn-primary" id="fm-save" onclick="fmSave()">Save</button></div>
   </div></div>`;
+  (function wait(n) { if (!inject() && n < 60) setTimeout(() => wait(n + 1), 300); })(0);
 })();
