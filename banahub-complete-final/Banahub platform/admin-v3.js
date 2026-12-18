@@ -464,7 +464,23 @@ function openInvestorModal(id) {
   imIndustryPreview();
   if (i.sector_source === 'inferred') $('im-industry').innerHTML += ' <span style="color:#7a5c00">— inferred, please verify</span>';
   $('im-status').value = i.status || 'directory';
+  $('im-partners').innerHTML = ''; (Array.isArray(i.portfolio_companies) ? i.portfolio_companies : []).forEach(c => imPartnerAdd(c));
   $('modal-investor').style.display = 'flex';
+}
+// Partner companies on a fund manager / investor profile (stored in investors.portfolio_companies)
+function imPartnerAdd(c) {
+  c = c || {};
+  const row = document.createElement('div');
+  row.className = 'im-partner'; row.style.cssText = 'display:grid;grid-template-columns:2fr 2fr 1fr auto;gap:8px;align-items:center';
+  row.innerHTML = `<input class="f-input" data-k="name" placeholder="Company name" value="${esc(c.name || '')}"/><input class="f-input" data-k="website" placeholder="Website" value="${esc(c.website || '')}"/><input class="f-input" data-k="stage" placeholder="Stage" value="${esc(c.stage || '')}"/><button type="button" class="btn btn-ghost btn-sm" aria-label="Remove company" onclick="this.parentNode.remove()">✕</button>`;
+  $('im-partners').appendChild(row);
+  if (!c.name) row.querySelector('input').focus();
+}
+function imPartnersGet() {
+  return [...document.querySelectorAll('#im-partners .im-partner')].map(r => {
+    const o = {}; r.querySelectorAll('input[data-k]').forEach(i => { const v = i.value.trim(); if (v) o[i.dataset.k] = v.slice(0, 200); });
+    return o;
+  }).filter(o => o.name);
 }
 async function saveInvestor() {
   const id = $('im-id').value;
@@ -474,6 +490,7 @@ async function saveInvestor() {
     preferred_stages: arr($('im-stages').value), geography: $('im-geo').value.trim() || null, check_size: $('im-check').value.trim() || null,
     check_min: parseMoney($('im-min').value), check_max: parseMoney($('im-max').value), website: $('im-web').value.trim() || null,
     linkedin_url: $('im-li').value.trim() || null, notes: $('im-notes').value.trim() || null, status: $('im-status').value,
+    portfolio_companies: imPartnersGet(),
   };
   if (!p.full_name && !p.organization) { toast('Name or organisation required', 'warn'); return; }
   p.focus_sectors = normSectors(p.focus_sectors.join(';'));
@@ -967,6 +984,7 @@ let evTab = 'all';
 const _loadEventsBase = loadEvents;
 loadEvents = async function () {
   await _loadEventsBase();
+  try { loadInviteRequests(); } catch (e) { console.warn('invite requests', e); }
   const all = events_db || [], now = Date.now();
   const tests = { all: () => true, published: e => e.published, draft: e => !e.published,
     upcoming: e => e.event_date && new Date(e.event_date) >= now, past: e => e.event_date && new Date(e.event_date) < now };
@@ -1809,4 +1827,52 @@ async function tidyInvestors() {
   toast(`Tidied ${done} records${fail ? ` · ${fail} failed` : ''}`, fail ? 'warn' : 'success');
   logActivity('admin.investors_tidy', 'admin', `${done} records standardised`);
   loadInvestors();
+}
+
+
+// ── Events: invitation requests (enquiries with source = event_invitation), per event ──
+let invFilter = '', inviteReqs = [];
+async function loadInviteRequests() {
+  const el = $('ev-invites'); if (!el) return;
+  try {
+    const d = await api('/api/admin/enquiries');
+    const all = (d && d.enquiries) || [];
+    if (all.length) enquiries_db = all;
+    inviteReqs = all.filter(q => q.source === 'event_invitation');
+  } catch (e) { el.innerHTML = emptyRow('Could not load invitation requests.'); return; }
+  const evId = q => (q.data && q.data.event_id) || '';
+  const n = inviteReqs.filter(q => enqStatusOf(q) === 'new').length;
+  try { setBadge('nb-events', n); } catch (e) {}
+  // per-event counts on the event cards
+  document.querySelectorAll('#events-grid [onclick*="editEvent"]').forEach(b => {
+    const m = (b.getAttribute('onclick') || '').match(/editEvent\('([^']+)'\)/); if (!m) return;
+    const old = b.parentNode.querySelector('[data-req-btn]'); if (old) old.remove();
+    const ev = (events_db || []).find(x => x.id === m[1]);
+    const c = inviteReqs.filter(q => evId(q) === m[1]).length;
+    if (!c && !(ev && ev.invite_only)) return;
+    b.insertAdjacentHTML('beforebegin', `<button class="btn btn-ghost btn-sm" data-req-btn type="button" onclick="viewEventRequests('${esc(m[1])}')"><span class="material-symbols-outlined" style="font-size:14px">mail</span>Requests (${c})</button>`);
+  });
+  const titles = {}; inviteReqs.forEach(q => { if (evId(q)) titles[evId(q)] = (q.data && q.data.event_title) || evId(q); });
+  (events_db || []).forEach(e => { if (e.invite_only) titles[e.id] = e.title; });
+  const list = invFilter ? inviteReqs.filter(q => evId(q) === invFilter) : inviteReqs;
+  const filt = `<select class="f-input f-select" style="padding:4px 8px;font-size:12px;max-width:260px" onchange="invFilter=this.value;loadInviteRequests()"><option value="">All events (${inviteReqs.length})</option>${Object.keys(titles).map(id => `<option value="${esc(id)}" ${id === invFilter ? 'selected' : ''}>${esc(titles[id])} (${inviteReqs.filter(q => evId(q) === id).length})</option>`).join('')}</select>`;
+  const fh = $('ev-invites-filter'); if (fh) fh.innerHTML = filt;
+  if (!list.length) { el.innerHTML = emptyRow(invFilter ? 'No requests for this event yet.' : 'No invitation requests yet.'); return; }
+  el.innerHTML = `<table class="data-table"><thead><tr><th>From</th><th>Event</th><th>Message</th><th>Status</th><th>Received</th></tr></thead><tbody>${list.map(q => {
+    const st = enqStatusOf(q), ev = (q.data && q.data.event_title) || '—';
+    return `<tr${st === 'new' ? ' style="font-weight:600"' : ''}>
+      <td><div style="color:var(--ink)">${esc(q.name || '—')}</div><div style="font-size:11px;font-family:var(--font-mono);color:var(--white-muted);font-weight:400">${esc(q.email || '')}</div>${q.company ? `<div style="font-size:11px;color:var(--white-dim);font-weight:400">${esc(q.company)}${q.title ? ' · ' + esc(q.title) : ''}</div>` : ''}</td>
+      <td style="font-size:12px;font-weight:400">${esc(ev)}</td>
+      <td style="max-width:300px;font-size:12px;font-weight:400;color:var(--white-dim)">${esc((q.message || '').slice(0, 140))}</td>
+      <td><select class="f-input f-select" style="padding:4px 8px;font-size:12px;width:130px" onchange="setInviteStatus('${esc(q.id)}',this.value)">${Object.keys(ENQ_STATUS).map(k => `<option value="${k}" ${k === st ? 'selected' : ''}>${ENQ_STATUS[k][0]}</option>`).join('')}</select></td>
+      <td style="font-size:12px;color:var(--white-muted);font-weight:400;white-space:nowrap">${fmtD(q.created_at)}</td></tr>`; }).join('')}</tbody></table>`;
+}
+function viewEventRequests(id) {
+  invFilter = id; loadInviteRequests();
+  const el = $('ev-invites-wrap'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+async function setInviteStatus(id, status) {
+  const r = await api(`/api/admin/enquiries/${id}`, 'PATCH', { status });
+  if (!r || r.error) { toast('Update failed: ' + ((r && r.error) || ''), 'warn'); return; }
+  toast(`Marked ${ENQ_STATUS[status][0].toLowerCase()}`, 'success'); loadInviteRequests();
 }

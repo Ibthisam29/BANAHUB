@@ -256,6 +256,37 @@
     };
   }
 
+  // ---- invitation request: saved as an enquiry (source event_invitation) and shown in Admin OS → Events → Invitation requests
+  function openInvite(opener) {
+    var bt = $('ev-bt'), body = $('ev-bt-body'), ev0 = CUR_EVENT;
+    var close = function () { bt.hidden = true; document.body.style.overflow = ''; try { opener.focus({ preventScroll: true }); } catch (x) {} };
+    $('ev-bt-x').onclick = close; bt.onclick = function (e) { if (e.target === bt) close(); };
+    body.innerHTML = '<h2 id="ev-bt-h">Request an invitation</h2><p class="bh-small">' + esc(ev0.title) + ' is by invitation only. Tell us a little about you and our team will be in touch.</p>' +
+      '<form id="ev-iv-f" novalidate><label for="ev-iv-n">Full name</label><input id="ev-iv-n" autocomplete="name" required maxlength="120"/>' +
+      '<label for="ev-iv-e">Email</label><input id="ev-iv-e" type="email" autocomplete="email" required maxlength="200"/>' +
+      '<label for="ev-iv-c">Company / organisation</label><input id="ev-iv-c" autocomplete="organization" maxlength="160"/>' +
+      '<label for="ev-iv-t">Role</label><input id="ev-iv-t" autocomplete="organization-title" maxlength="120"/>' +
+      '<label for="ev-iv-m">Message (optional)</label><input id="ev-iv-m" maxlength="1000"/>' +
+      '<div class="ev-tk-err" id="ev-iv-err" role="alert" style="margin-top:10px"></div>' +
+      '<div class="bh-actions" style="margin-top:16px"><button class="bh-btn bh-btn-primary" type="submit" id="ev-iv-go">Send request</button></div></form>';
+    bt.hidden = false; document.body.style.overflow = 'hidden'; setTimeout(function () { $('ev-iv-n').focus({ preventScroll: true }); }, 30);
+    $('ev-iv-f').onsubmit = async function (e) {
+      e.preventDefault();
+      var n = $('ev-iv-n').value.trim(), em = $('ev-iv-e').value.trim(), err = $('ev-iv-err'), go = $('ev-iv-go');
+      err.textContent = '';
+      if (n.length < 2) { err.textContent = 'Please enter your full name.'; return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { err.textContent = 'Please enter a valid email.'; return; }
+      go.disabled = true; go.textContent = 'Sending…';
+      try {
+        var c = await window.getBanaSupabaseClient();
+        var r = await c.rpc('request_event_invitation', { p_event_id: ev0.id, p_name: n, p_email: em, p_company: $('ev-iv-c').value.trim() || null, p_title: $('ev-iv-t').value.trim() || null, p_message: $('ev-iv-m').value.trim() || null });
+        if (r.error || !r.data || !r.data.ok) throw new Error((r.data && r.data.error) || 'Could not send your request. Please try again.');
+        body.innerHTML = '<h2 id="ev-bt-h">Request received</h2><p class="bh-small">Thank you, ' + esc(n.split(' ')[0]) + '. We will review your request and reply to ' + esc(em) + '.</p><div class="bh-actions"><button class="bh-btn bh-btn-secondary" type="button" id="ev-iv-done">Close</button></div>';
+        $('ev-iv-done').onclick = close;
+      } catch (x) { err.textContent = x.message; go.disabled = false; go.textContent = 'Send request'; }
+    };
+  }
+
   // ---- ticket types (Admin OS → Events → Tickets). Prices shown here are informational; checkout re-reads them server-side.
   async function loadTickets(e, past) {
     var list = [], av = {};
@@ -366,13 +397,16 @@
 
     var main = '';
     if (past) main = '';
-    else if (e.invite_only) main = '<a class="bh-btn bh-btn-primary" href="mailto:hello@banahub.com?subject=' + encodeURIComponent('Invite request: ' + e.title) + '">Request an invitation</a>';
+    else if (e.invite_only) main = '<button type="button" class="bh-btn bh-btn-primary" data-invite>Request an invitation</button>';
     else if (e.luma_url && /^https:/.test(e.luma_url)) main = '<a class="bh-btn bh-btn-primary" href="' + esc(e.luma_url) + '" target="_blank" rel="noopener">RSVP on Luma</a>';
     else if (Number(e.price_amount) > 0) main = '<button class="bh-btn bh-btn-primary" onclick="evBuySingle(this)">Register — ' + esc(e.currency || 'SGD') + ' ' + Number(e.price_amount).toLocaleString() + '</button>';
     else if (e.registration_url && /^https:/.test(e.registration_url)) main = '<a class="bh-btn bh-btn-primary" href="' + esc(e.registration_url) + '" target="_blank" rel="noopener">Register free</a>';
-    var enq = '<a class="bh-btn bh-btn-secondary" href="mailto:hello@banahub.com?subject=' + encodeURIComponent('Enquiry: ' + e.title) + '">Enquire</a>';
+    var inv = '<button type="button" class="bh-btn bh-btn-secondary" data-invite>Request an invitation</button>';
+    var enq = past ? '<a class="bh-btn bh-btn-secondary" href="mailto:hello@banahub.com?subject=' + encodeURIComponent('Enquiry: ' + e.title) + '">Enquire</a>' : (e.invite_only ? '' : inv);
+    if (!past && !main) main = inv, enq = '';
     $('ev-cta').innerHTML = main + enq;
     $('ev-cta2').innerHTML = main;
+    document.querySelectorAll('[data-invite]').forEach(function (b) { b.onclick = function (ev) { ev.preventDefault(); openInvite(b); }; });
 
     var tix = await loadTickets(e, past);
     if (tix.length && !past && !e.invite_only) {
