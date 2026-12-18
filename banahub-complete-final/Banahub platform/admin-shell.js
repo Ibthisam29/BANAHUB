@@ -19,7 +19,7 @@
       { label: 'Investors Database', icon: 'account_balance', tabs: [['investors', 'Database'], ['os-investors', 'CRM & relationships'], ['os-matching', 'Matching']] },
       'access', 'os-datarooms'] },
     { id: 'companies', icon: 'domain', label: 'Companies', items: [
-      { label: 'Companies', icon: 'domain', tabs: [['os-companies', 'Accounts'], ['businesses', 'Businesses'], ['os-fundraisers', 'Fundraising']] },
+      { label: 'Companies', icon: 'domain', tabs: [['os-companies', 'Accounts'], ['businesses', 'Businesses'], ['os-fundraisers', 'Fundraising'], ['os-fund-managers', 'Fund managers']] },
       'os-contacts', 'os-opps',
       { label: 'Partners', icon: 'handshake', tabs: [['os-partners', 'Industry partners'], ['partners', 'Sponsors & ecosystem'], ['providers', 'Solution providers']] }] },
     { id: 'deals', icon: 'rocket_launch', label: 'Deals', items: [
