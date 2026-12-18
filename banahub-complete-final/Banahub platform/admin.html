@@ -1812,6 +1812,10 @@ Sitemap: https://www.banahub.com/sitemap.xml</textarea></div>
         <div class="f-group"><label class="f-label">Website</label><input id="im-web" class="f-input"/></div>
         <div class="f-group"><label class="f-label">LinkedIn</label><input id="im-li" class="f-input"/></div>
       </div>
+      <div class="f-group"><label class="f-label">Partner companies <span style="font-weight:400;color:var(--white-muted)">— companies this fund manager is partnering with</span></label>
+        <div id="im-partners" style="display:flex;flex-direction:column;gap:8px"></div>
+        <button type="button" class="btn btn-ghost btn-sm" style="margin-top:8px;align-self:flex-start" onclick="imPartnerAdd()"><span class="material-symbols-outlined" style="font-size:14px">add</span>Add company</button>
+      </div>
       <div class="f-group"><label class="f-label">Notes</label><textarea id="im-notes" class="f-input" rows="3" style="resize:vertical"></textarea></div>
       <input type="hidden" id="im-id"/>
     </div>

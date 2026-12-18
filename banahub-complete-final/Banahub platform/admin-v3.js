@@ -464,7 +464,23 @@ function openInvestorModal(id) {
   imIndustryPreview();
   if (i.sector_source === 'inferred') $('im-industry').innerHTML += ' <span style="color:#7a5c00">— inferred, please verify</span>';
   $('im-status').value = i.status || 'directory';
+  $('im-partners').innerHTML = ''; (Array.isArray(i.portfolio_companies) ? i.portfolio_companies : []).forEach(c => imPartnerAdd(c));
   $('modal-investor').style.display = 'flex';
+}
+// Partner companies on a fund manager / investor profile (stored in investors.portfolio_companies)
+function imPartnerAdd(c) {
+  c = c || {};
+  const row = document.createElement('div');
+  row.className = 'im-partner'; row.style.cssText = 'display:grid;grid-template-columns:2fr 2fr 1fr auto;gap:8px;align-items:center';
+  row.innerHTML = `<input class="f-input" data-k="name" placeholder="Company name" value="${esc(c.name || '')}"/><input class="f-input" data-k="website" placeholder="Website" value="${esc(c.website || '')}"/><input class="f-input" data-k="stage" placeholder="Stage" value="${esc(c.stage || '')}"/><button type="button" class="btn btn-ghost btn-sm" aria-label="Remove company" onclick="this.parentNode.remove()">✕</button>`;
+  $('im-partners').appendChild(row);
+  if (!c.name) row.querySelector('input').focus();
+}
+function imPartnersGet() {
+  return [...document.querySelectorAll('#im-partners .im-partner')].map(r => {
+    const o = {}; r.querySelectorAll('input[data-k]').forEach(i => { const v = i.value.trim(); if (v) o[i.dataset.k] = v.slice(0, 200); });
+    return o;
+  }).filter(o => o.name);
 }
 async function saveInvestor() {
   const id = $('im-id').value;
@@ -474,6 +490,7 @@ async function saveInvestor() {
     preferred_stages: arr($('im-stages').value), geography: $('im-geo').value.trim() || null, check_size: $('im-check').value.trim() || null,
     check_min: parseMoney($('im-min').value), check_max: parseMoney($('im-max').value), website: $('im-web').value.trim() || null,
     linkedin_url: $('im-li').value.trim() || null, notes: $('im-notes').value.trim() || null, status: $('im-status').value,
+    portfolio_companies: imPartnersGet(),
   };
   if (!p.full_name && !p.organization) { toast('Name or organisation required', 'warn'); return; }
   p.focus_sectors = normSectors(p.focus_sectors.join(';'));
