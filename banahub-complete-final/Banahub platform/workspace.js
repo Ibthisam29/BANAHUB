@@ -321,7 +321,7 @@
     S.cache.camps = camps.filter((c) => !c.archived && c.status !== 'Closed');
     return head('Investors', 'Mandate-fit search across FundMatch investor profiles. The fit score is <b>mandate fit, not an investment recommendation</b>. Contact details are never shown — BANAHUB makes approved introductions.') +
       `<div class="card"><form class="row" id="iv-f"><div class="f" style="flex:1 1 240px"><label for="iv-q">Search firm, person or sector</label><input class="in" id="iv-q" type="search" placeholder="e.g. fintech"/></div>
-        <div class="f" style="flex:1 1 200px"><label for="iv-t">Investor type</label><select class="in" id="iv-t"><option value="">All types</option>${['Venture Capital', 'Corporate VC', 'Angels & Syndicates', 'Single-Family Office', 'Multi-Family Office', 'Private Equity & Growth', 'Fund of Funds', 'LP & Institutional', 'Asset & Wealth Manager'].map((t) => `<option>${t}</option>`).join('')}</select></div>
+        <div class="f" style="flex:1 1 200px"><label for="iv-t">Investor type</label><select class="in" id="iv-t"><option value="">All types</option>${['Venture Capital', 'Corporate VC', 'Angels & Syndicates', 'Single-Family Office', 'Multi-Family Office', 'Private Equity & Growth', 'Fund of Funds', 'LP', 'Institutional', 'Asset & Wealth Manager'].map((t) => `<option>${t}</option>`).join('')}</select></div>
         <button class="btn" type="submit"><span class="ms">search</span>Search</button></form>
         <div id="iv-res" style="margin-top:14px"><div class="loading">Searching…</div></div></div>
       <div class="card" style="margin-top:14px"><h2><span class="ms">block</span>Exclusion list <span class="small faint" style="margin-left:6px">never contacted from this workspace</span></h2>

@@ -351,7 +351,7 @@ const INV_FACETS = {
     ['Venture', ['Venture Capital', 'Corporate VC', 'Angels & Syndicates']],
     ['Families & private wealth', ['Single-Family Office', 'Multi-Family Office', 'Asset & Wealth Manager']],
     ['Private markets', ['Private Equity & Growth', 'Hedge Fund']],
-    ['Institutional', ['Fund of Funds', 'LP & Institutional']],
+    ['LPs & institutional', ['LP', 'Fund of Funds', 'Institutional']],
     ['To classify', ['Other / To classify']]] },
   stage: { label: 'Investment stage', icon: 'stairs', groups: [
     ['Early stage', ['Pre-seed', 'Seed', 'Series A']],
@@ -368,13 +368,13 @@ const INV_FACETS = {
   quality: { label: 'Data quality', icon: 'verified', groups: [
     ['Completeness', ['A · contact, sector, stage & ticket', 'B · contact & sector', 'C · incomplete']]] },
 };
-const INV_CATS = ['Venture Capital', 'Corporate VC', 'Angels & Syndicates', 'Single-Family Office', 'Multi-Family Office', 'Asset & Wealth Manager', 'Private Equity & Growth', 'Hedge Fund', 'Fund of Funds', 'LP & Institutional', 'Other / To classify'];
+const INV_CATS = ['Venture Capital', 'Corporate VC', 'Angels & Syndicates', 'Single-Family Office', 'Multi-Family Office', 'Asset & Wealth Manager', 'Private Equity & Growth', 'Hedge Fund', 'LP', 'Fund of Funds', 'Institutional', 'Other / To classify'];
 const INV_QUAL = { A: 'A · contact, sector, stage & ticket', B: 'B · contact & sector', C: 'C · incomplete' };
 function invCat(i) {
   if (i.category) return i.category;
   const t = i.investor_type ? normType(i.investor_type) : '', s = String(i.investor_subtype || '').toLowerCase();
   if (/corporate/.test(s)) return 'Corporate VC';
-  return { 'VC': 'Venture Capital', 'Angel': 'Angels & Syndicates', 'Family Office': 'Single-Family Office', 'Multi-Family Office': 'Multi-Family Office', 'Private Equity': 'Private Equity & Growth', 'Hedge Fund': 'Hedge Fund', 'Fund of Funds': 'Fund of Funds', 'LP': 'LP & Institutional' }[t] || 'Other / To classify';
+  return { 'VC': 'Venture Capital', 'Angel': 'Angels & Syndicates', 'Family Office': 'Single-Family Office', 'Multi-Family Office': 'Multi-Family Office', 'Private Equity': 'Private Equity & Growth', 'Hedge Fund': 'Hedge Fund', 'Fund of Funds': 'Fund of Funds', 'LP': 'LP' }[t] || 'Other / To classify';
 }
 function invTeam(i) { return Array.isArray(i.team) ? i.team.filter(p => p && p.name) : []; }
 const INV_UNSPEC = 'Not specified';
