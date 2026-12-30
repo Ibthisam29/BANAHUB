@@ -2,13 +2,13 @@
 // POST { event_id, ticket_id?, quantity, email?, name?, method?: 'card' | 'bank_transfer' }  →  { url } | { reserved, reference, bank }
 // The price ALWAYS comes from public.event_tickets (or events.price_amount for events without ticket types).
 // Payment is confirmed only by stripe-webhook (checkout.session.completed flips the pending transaction to completed).
-import { db, json, paymentsReady, SITE_URL, stripe } from "../_shared/stripe.ts";
+import { db, json, paymentsReady, SITE_URL, STRIPE_KEY, stripe } from "../_shared/stripe.ts";
 
 const ORIGINS = [SITE_URL, "https://banahub.com", "https://www.banahub.com"];
 const cors = (req: Request) => {
   const o = req.headers.get("Origin") || "";
   const allow = ORIGINS.includes(o) || /^https:\/\/banahub-[a-z0-9-]+\.vercel\.app$/.test(o) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o) ? o : SITE_URL;
-  return { "Access-Control-Allow-Origin": allow, "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS", Vary: "Origin" };
+  return { "Access-Control-Allow-Origin": allow, "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", Vary: "Origin" };
 };
 class HttpError extends Error { constructor(public status: number, msg: string) { super(msg); } }
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -16,6 +16,13 @@ const UUID = /^[0-9a-f-]{36}$/i;
 Deno.serve(async (req) => {
   const headers = cors(req);
   if (req.method === "OPTIONS") return new Response("ok", { headers });
+  // GET → is online payment ready? (no secrets: only true/false and a short reason code)
+  if (req.method === "GET") {
+    const r = await paymentsReady();
+    const reason = r.ok ? null : String(r.reason || "").startsWith("key_error") ? "invalid_key" : r.reason;
+    if (!r.ok) console.error("payments status", r.reason, "key shape:", ((STRIPE_KEY.match(/^(sk|rk|pk|mk|whsec)_(live_|test_)?/) || ["unrecognised"])[0]) + "… len " + STRIPE_KEY.length + (/\s|["']/.test(STRIPE_KEY) ? " (contains spaces or quotes)" : ""));
+    return json({ ready: r.ok && r.card, card: r.card, paynow: r.paynow, reason }, 200, { ...headers, "Cache-Control": "no-store" });
+  }
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405, headers);
   try {
     const body = await req.json().catch(() => ({}));
