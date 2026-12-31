@@ -2262,7 +2262,8 @@ async function enterOS() {
   document.getElementById('prof-email').value = ADMIN_USER.email || '';
 
   await loadCmsContent();
-  nav('dashboard');
+  // don't pull the user back if they already opened a page while the admin was still loading
+  if (!window.__userNav) nav('dashboard');
   setupDropZone();
   setupMobileNav();
   setInterval(pollBadges, 30000);
@@ -3566,7 +3567,7 @@ document.addEventListener('keydown', e => {
 });
 
 </script>
-<script src="admin-os.js?v=1.0.3"></script>
+<script src="admin-os.js?v=1.0.4"></script>
 <script src="admin-billing.js?v=1.0.0"></script>
 <script src="admin-partners.js?v=1.0.0"></script>
 <script src="admin-payments.js?v=1.1.0"></script>
@@ -3582,7 +3583,7 @@ document.addEventListener('keydown', e => {
 <script src="admin-seo.js?v=1.0.0"></script>
 <script src="admin-intel.js?v=1.1.1"></script>
 <script src="admin-workspaces.js?v=1.1.0"></script>
-<script src="admin-shell.js?v=1.2.1"></script>
+<script src="admin-shell.js?v=1.2.2"></script>
 <script src="admin-growth.js?v=1.0.0"></script>
 <script src="admin-match.js?v=1.2.0"></script>
 <script src="admin-ben.js?v=2.2.0"></script>

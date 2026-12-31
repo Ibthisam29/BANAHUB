@@ -194,6 +194,8 @@
   function hook() {
     const prev = window.nav;
     if (!prev || prev.__lk) return;
+    // any click in the menus = the user chose a page; startup code must not navigate away from it
+    document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('#lk-tabs, #lk-side, #lk-head, #sidebar .nav-item, .lk-search, [onclick*="nav("]')) window.__userNav = true; }, true);
     const wrapped = function (k) { if (REDIRECT[k]) k = REDIRECT[k]; const r = prev.apply(this, [k]); S.cur = k; render(); try { $('main-content').scrollTop = 0; } catch (e) { } return r; };
     wrapped.__lk = true; window.nav = wrapped;
   }

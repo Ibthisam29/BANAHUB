@@ -600,7 +600,7 @@
   let started = false;
   async function startOS() {
     if (started) return; started = true;
-    try { await osInit(); window.nav('os-dashboard'); } catch (e) { console.error('[OS] init failed', e); }
+    try { await osInit(); if (!window.__userNav) window.nav('os-dashboard'); } catch (e) { console.error('[OS] init failed', e); }
   }
   const origEnter = window.enterOS;
   window.enterOS = async function () {
