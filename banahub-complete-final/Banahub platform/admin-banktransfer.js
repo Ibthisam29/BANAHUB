@@ -13,7 +13,7 @@
   const fmt = (d) => d ? new Date(d).toLocaleString('en-SG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
   const F = ['account_name', 'bank_name', 'account_number', 'swift_code', 'paynow_uen', 'paynow_qr_url', 'instructions', 'hold_days'];
   let S = null, R = [], filt = 'reserved';
-  const COLS = 'id, reference, buyer_name, email, description, quantity, amount, currency, status, hold_until, created_at, paid_at, item_id';
+  const COLS = 'id, reference, buyer_name, email, description, quantity, amount, currency, status, hold_until, created_at, paid_at, item_id, registration';
 
   async function load() {
     const c = await sb();
@@ -74,7 +74,7 @@
       ${rows.length ? `<div style="overflow-x:auto"><table class="data-table"><thead><tr><th>Reference</th><th>Buyer</th><th>Tickets</th><th style="text-align:right">Amount</th><th>Status</th><th></th></tr></thead><tbody>${rows.map((r) => {
         const st = stateOf(r);
         return `<tr><td><code style="font-weight:700">${esc(r.reference)}</code><div style="font-size:11px;color:var(--white-muted)">${fmt(r.created_at)}</div></td>
-          <td>${esc(r.buyer_name || '')}<div style="font-size:11px;color:var(--white-muted)">${esc(r.email || '')}</div></td>
+          <td>${esc(r.buyer_name || '')}<div style="font-size:11px;color:var(--white-muted)">${esc(r.email || '')}${r.registration ? esc([r.registration.company, r.registration.job_title, r.registration.phone].filter(Boolean).map(x => ' · ' + x).join('')) : ''}</div>${r.registration && r.registration.attendees ? `<div style="font-size:11px;color:var(--white-muted);white-space:pre-line">+ ${esc(r.registration.attendees)}</div>` : ''}</td>
           <td style="font-size:12px;max-width:280px">${esc(r.description || '')}</td>
           <td style="text-align:right;white-space:nowrap">${money(r.amount, r.currency)}</td>
           <td style="font-size:12px">${st === 'reserved' ? `Held until ${fmt(r.hold_until)}` : st === 'completed' ? `<span style="color:var(--emerald);font-weight:700">Paid</span> ${fmt(r.paid_at)}${mailState(r)}` : st === 'expired' ? '<span style="color:var(--gold)">Hold expired</span>' : 'Released'}</td>

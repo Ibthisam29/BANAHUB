@@ -1,5 +1,5 @@
 // BANAHUB event tickets → Stripe Checkout (card, plus PayNow for SGD). Guests can buy; a signed-in member is linked.
-// POST { event_id, ticket_id?, quantity, email?, name?, method?: 'card' | 'bank_transfer' }  →  { url } | { reserved, reference, bank }
+// POST { event_id, ticket_id?, quantity, email?, name?, details?: { company, job_title, phone, attendees }, method?: 'card' | 'bank_transfer' }  →  { url } | { reserved, reference, bank }
 // The price ALWAYS comes from public.event_tickets (or events.price_amount for events without ticket types).
 // Payment is confirmed only by stripe-webhook (checkout.session.completed flips the pending transaction to completed).
 import { db, json, paymentsReady, SITE_URL, STRIPE_KEY, stripe } from "../_shared/stripe.ts";
@@ -30,6 +30,13 @@ Deno.serve(async (req) => {
     if (!UUID.test(eventId) || (ticketId && !UUID.test(ticketId))) throw new HttpError(400, "Invalid event or ticket");
     let email = String(body.email || "").trim().toLowerCase().slice(0, 200);
     const name = String(body.name || "").trim().slice(0, 120);
+    // sign-up details from the registration step (stored with the order; never used for pricing)
+    const d0 = (body.details && typeof body.details === "object") ? body.details : {};
+    const clip = (v: unknown, n: number) => { const t = String(v ?? "").trim(); return t ? t.slice(0, n) : null; };
+    const phone = clip(d0.phone, 40);
+    if (phone && !/^\+?[0-9 ()-]{6,40}$/.test(phone)) throw new HttpError(400, "Please enter a valid mobile number");
+    const registration = { company: clip(d0.company, 160), job_title: clip(d0.job_title, 120), phone, attendees: clip(d0.attendees, 3000) };
+    const hasReg = Object.values(registration).some(Boolean);
 
     let userId: string | null = null;
     const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
@@ -81,12 +88,13 @@ Deno.serve(async (req) => {
           const { error } = await db.from("transactions").insert({
             user_id: userId, email, buyer_name: name, type: "event_registration", item_type: "event", item_id: eventId, ticket_id: ticketId,
             quantity: qty, amount, currency, status: "reserved", payment_method: "bank_transfer", reference: r, hold_until: hold,
+            registration: hasReg ? registration : null,
             revenue_source: "event", description: `${label}${qty > 1 ? ` × ${qty}` : ""} (${name})`,
           });
           if (!error) ref = r; else if (!/duplicate|unique/i.test(error.message)) throw error;
         }
         if (!ref) throw new Error("could not create reference");
-        await db.from("admin_notifications").insert({ title: "Ticket reserved — bank transfer", body: `${name} <${email}> reserved ${qty} × ${label} — ${currency} ${amount}. Reference ${ref}. Confirm in Admin OS → Payments when the money arrives.` });
+        await db.from("admin_notifications").insert({ title: "Ticket reserved — bank transfer", body: `${name} <${email}>${registration.company ? ` (${registration.company})` : ""} reserved ${qty} × ${label} — ${currency} ${amount}. Reference ${ref}. Confirm in Admin OS → Payments when the money arrives.` });
       }
       return json({ reserved: true, reference: ref, amount, currency, quantity: qty, label, hold_until: hold,
         bank: { account_name: ps!.account_name, bank_name: ps!.bank_name, account_number: ps!.account_number, swift_code: ps!.swift_code, paynow_uen: ps!.paynow_uen, paynow_qr_url: ps!.paynow_qr_url, instructions: ps!.instructions } }, 200, headers);
@@ -114,6 +122,7 @@ Deno.serve(async (req) => {
     const { error: txErr } = await db.from("transactions").insert({
       user_id: userId, email: email || null, type: "event_registration", item_type: "event", item_id: eventId, ticket_id: ticketId,
       quantity: qty, amount: Math.round(unit * qty * 100) / 100, currency, stripe_session_id: session.id, status: "pending",
+      buyer_name: name || null, registration: hasReg ? registration : null,
       revenue_source: "event", description: `${label}${qty > 1 ? ` × ${qty}` : ""}${name ? ` (${name})` : ""}`,
     });
     if (txErr) { await stripe.checkout.sessions.expire(session.id).catch(() => null); throw txErr; } // never send a buyer to a checkout we cannot record
