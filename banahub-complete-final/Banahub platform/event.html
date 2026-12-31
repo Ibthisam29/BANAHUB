@@ -70,6 +70,18 @@
   .ev-pass-desc .st { display: inline-flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
   .ev-pass-desc .st span { font: 700 .7rem 'Manrope', sans-serif; padding: 3px 8px; border-radius: 999px; background: rgba(10,92,64,.1); color: var(--bh-em-2); }
   .ev-pass-desc .st span.warn { background: rgba(184,150,58,.18); color: #7a6018; }
+  .ev-who { margin-top: 16px; }
+  .ev-who[hidden] { display: none; }
+  .ev-who-h { font: 600 .86rem 'Manrope', sans-serif; color: var(--bh-ink); margin-bottom: 6px; }
+  .ev-who .g { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .ev-who .full { grid-column: 1 / -1; }
+  .ev-who label { display: block; font: 600 .74rem 'Manrope', sans-serif; color: var(--bh-muted); margin-bottom: 4px; }
+  .ev-who input { width: 100%; padding: 12px 13px; border: 1px solid transparent; border-radius: 4px; background: #eef4f2; font: 500 .95rem 'Manrope', sans-serif; color: var(--bh-ink); }
+  .ev-who input:focus { outline: none; border-color: var(--bh-em-2); box-shadow: var(--bh-focus); background: #fff; }
+  .ev-who input[aria-invalid="true"] { border-color: #b3261e; }
+  .ev-terms { font-size: .76rem; color: var(--bh-muted); margin: 10px 0 0; line-height: 1.5; }
+  .ev-terms a { color: var(--bh-em-2); text-decoration: underline; }
+  @media (max-width: 520px) { .ev-who .g { grid-template-columns: 1fr; } }
   .ev-buyrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; margin-top: 16px; }
   .ev-buyrow .ev-qty { border-radius: 4px; background: #eef4f2; border-color: transparent; }
   .ev-buyrow .ev-qty button { background: transparent; width: 40px; height: 48px; }
@@ -367,13 +379,18 @@
       '<div class="ev-pass-info"><b>' + esc(e.title) + '</b>' + esc(e.event_date ? dshort(e.event_date) + (e.end_date && dshort(e.end_date) !== dshort(e.event_date) ? ' – ' + dshort(e.end_date) : '') : 'Date to be announced') +
         (e.location ? '<br/>' + esc(e.location) : '') + '</div>' +
       (phases.length ? '<ul class="ev-phases">' + phases.join('') + '</ul>' : '') +
-      '<p class="ev-contact">For group bookings, sponsorship or partner passes, email <a href="mailto:hello@banahub.com?subject=' + encodeURIComponent('Passes: ' + e.title) + '">hello@banahub.com</a>.</p>' +
+      '<p class="ev-contact">For LP passes or sponsorship opportunities, please email <a href="mailto:partnership@banahub.com?subject=' + encodeURIComponent('LP pass / sponsorship: ' + e.title) + '">partnership@banahub.com</a>.</p>' +
       (open.length ? '<label class="lbl" for="ev-pass">Select pass</label>' +
         '<div class="ev-select"><select id="ev-pass">' + (list.length > 1 ? '<option value="" disabled selected>Select a pass</option>' : '') + list.map(opt).join('') + '</select></div>' +
         '<div class="ev-pass-desc" id="ev-pass-desc" aria-live="polite"></div>' +
+        '<div class="ev-who" id="ev-who"><div class="ev-who-h">Your details</div>' +
+          '<div class="g"><div><label for="ev-su-n">Full name</label><input id="ev-su-n" autocomplete="name" maxlength="120"/></div>' +
+          '<div><label for="ev-su-e">Email</label><input id="ev-su-e" type="email" autocomplete="email" maxlength="200"/></div>' +
+          '<div class="full"><label for="ev-su-c">Company / organisation</label><input id="ev-su-c" autocomplete="organization" maxlength="160"/></div></div></div>' +
+        '<div class="ev-total" id="ev-total" hidden><span>Total</span><b></b></div>' +
         '<div class="ev-buyrow"><span class="ev-qty" aria-label="Quantity"><button type="button" data-q="-1" aria-label="Fewer">−</button><output id="ev-qn">1</output><button type="button" data-q="1" aria-label="More">+</button></span>' +
         '<button type="button" class="bh-btn bh-btn-primary" id="ev-purchase">Purchase</button></div>' +
-        '<div class="ev-total" id="ev-total" hidden><span>Total</span><b></b></div>' +
+        '<p class="ev-terms">By purchasing you agree to the <a href="/terms" target="_blank" rel="noopener">Terms</a> and <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>. Your confirmation and calendar invite are emailed once payment is received.</p>' +
         '<div class="ev-secure"><span class="material-symbols-outlined" aria-hidden="true">lock</span>Secure checkout by Stripe · card or PayNow</div>' +
         (location.search.indexOf('checkout=cancelled') >= 0 ? '<div class="ev-tk-err ev-tk-mail" role="status">Checkout cancelled — nothing was charged.</div>' : '')
       : '<p class="ev-contact"><b>All passes are currently ' + (list.every(function (t) { return t._state === 'Sold out'; }) ? 'sold out' : 'unavailable') + '.</b></p>');
@@ -392,9 +409,11 @@
       $('ev-pass-desc').innerHTML = cur ? (cur.description ? esc(cur.description) : '') + (tags.length ? '<div class="st">' + tags.join('') + '</div>' : '') : '';
       var tot = $('ev-total'); tot.hidden = !cur || cur._free; if (cur && !cur._free) tot.querySelector('b').textContent = money(cur.currency, Number(cur.price_amount) * n).replace(/&amp;/g, '&');
       $('ev-purchase').textContent = cur && cur._free ? 'Register' : 'Purchase';
+      $('ev-who').hidden = !!(cur && cur._free);
       box.querySelectorAll('.ev-tk-err:not(.ev-tk-mail)').forEach(function (x) { x.remove(); });
     };
     sel.onchange = upd; upd();
+    me().then(function (u) { if (u.name && !$('ev-su-n').value) $('ev-su-n').value = u.name; if (u.email && !$('ev-su-e').value) $('ev-su-e').value = u.email; });
     box.onclick = function (ev) {
       var q = ev.target.closest('[data-q]');
       if (q && cur) { qOut.textContent = Math.max(1, Math.min(cur._max, +qOut.textContent + (+q.dataset.q))); upd(); return; }
@@ -406,7 +425,7 @@
           if (u) window.open(u, '_blank', 'noopener'); else location.href = 'mailto:hello@banahub.com?subject=' + encodeURIComponent('Registration: ' + e.title + ' — ' + cur.name);
           return;
         }
-        openSignup({ ticket_id: cur.id, quantity: +qOut.textContent, label: cur.name, unit: Number(cur.price_amount), currency: cur.currency }, $('ev-purchase'));
+        buyNow({ ticket_id: cur.id, quantity: +qOut.textContent, label: cur.name, unit: Number(cur.price_amount), currency: cur.currency });
       }
     };
   }
@@ -418,46 +437,29 @@
     try { var c = await window.getBanaSupabaseClient(), u = (await c.auth.getUser()).data.user; ME = u ? { email: u.email || '', name: (u.user_metadata && (u.user_metadata.full_name || u.user_metadata.name)) || '' } : {}; } catch (x) { ME = {}; }
     return ME;
   }
-  async function openSignup(order, opener) {
-    var bt = $('ev-bt'), body = $('ev-bt-body'), u = await me();
-    var close = function () { bt.hidden = true; document.body.style.overflow = ''; try { opener.focus({ preventScroll: true }); } catch (x) {} };
-    $('ev-bt-x').onclick = close; bt.onclick = function (ev) { if (ev.target === bt) close(); };
-    var total = order.unit * order.quantity, many = order.quantity > 1;
-    body.innerHTML = '<div class="ev-steps"><b>1 · Your details</b><span>›</span><span>2 · Payment</span></div>' +
-      '<h2 id="ev-bt-h">Register</h2><p class="bh-small">' + esc(CUR_EVENT.title) + '</p>' +
-      '<div class="sum"><span>' + esc(order.label) + ' × ' + order.quantity + '</span><b>' + money(order.currency, total) + '</b></div>' +
-      '<form id="ev-su-f" novalidate>' +
-      '<div class="row2"><div><label for="ev-su-n">Full name <span class="req">*</span></label><input id="ev-su-n" autocomplete="name" required maxlength="120" value="' + esc(u.name || '') + '"/></div>' +
-      '<div><label for="ev-su-e">Email <span class="req">*</span></label><input id="ev-su-e" type="email" autocomplete="email" required maxlength="200" value="' + esc(u.email || '') + '"/></div></div>' +
-      '<div class="row2"><div><label for="ev-su-c">Company / organisation <span class="req">*</span></label><input id="ev-su-c" autocomplete="organization" required maxlength="160"/></div>' +
-      '<div><label for="ev-su-t">Job title</label><input id="ev-su-t" autocomplete="organization-title" maxlength="120"/></div></div>' +
-      '<label for="ev-su-p">Mobile (with country code)</label><input id="ev-su-p" type="tel" autocomplete="tel" maxlength="40" placeholder="+65 …"/>' +
-      (many ? '<label for="ev-su-a">Other attendees (name, email — one per line)</label><textarea id="ev-su-a" rows="' + Math.min(order.quantity - 1, 4) + '" maxlength="3000" placeholder="Jane Tan, jane@company.com"></textarea>' : '') +
-      '<label class="chk"><input type="checkbox" id="ev-su-ok" required/><span>I agree to the <a href="/terms" target="_blank" rel="noopener">Terms</a> and <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>, and to BANAHUB contacting me about this event.</span></label>' +
-      '<div class="ev-tk-err" id="ev-su-err" role="alert" style="margin-top:10px"></div>' +
-      '<div class="bh-actions" style="margin-top:16px"><button class="bh-btn bh-btn-primary" type="submit" id="ev-su-go">Continue to payment</button></div>' +
-      '<p class="bh-small" style="margin-top:10px">Next you pay securely on Stripe by card or PayNow. Your confirmation and calendar invite are emailed once payment is received.</p></form>';
-    bt.hidden = false; document.body.style.overflow = 'hidden'; setTimeout(function () { $(u.name ? 'ev-su-c' : 'ev-su-n').focus({ preventScroll: true }); }, 30);
-    $('ev-su-f').onsubmit = async function (ev) {
-      ev.preventDefault();
-      var v = function (id) { var x = $(id); return x ? x.value.trim() : ''; };
-      var n = v('ev-su-n'), em = v('ev-su-e'), co = v('ev-su-c'), err = $('ev-su-err'), go = $('ev-su-go');
-      err.textContent = '';
-      if (n.length < 2) { err.textContent = 'Please enter your full name.'; $('ev-su-n').focus(); return; }
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { err.textContent = 'Please enter a valid email.'; $('ev-su-e').focus(); return; }
-      if (co.length < 2) { err.textContent = 'Please enter your company or organisation.'; $('ev-su-c').focus(); return; }
-      if (v('ev-su-p') && !/^\+?[0-9 ()-]{6,}$/.test(v('ev-su-p'))) { err.textContent = 'Please enter a valid mobile number.'; $('ev-su-p').focus(); return; }
-      if (!$('ev-su-ok').checked) { err.textContent = 'Please accept the Terms and Privacy Policy.'; return; }
-      var details = { company: co, job_title: v('ev-su-t') || null, phone: v('ev-su-p') || null, attendees: v('ev-su-a') || null };
-      go.disabled = true; go.textContent = 'Opening secure checkout…';
-      var req = { event_id: CUR_EVENT.id, ticket_id: order.ticket_id, quantity: order.quantity, name: n, email: em, details: details };
-      var data = await callCheckout(req).catch(function (x) { return { error: x.message }; });
-      if (data && data.url) { location.href = data.url; return; }
-      go.disabled = false; go.textContent = 'Continue to payment';
-      if (data && data.code === 'use_bank_transfer') { bankReserve(req, order, close); return; }
-      if (data && data.code === 'reserve_by_email') { err.innerHTML = ''; err.insertAdjacentHTML('afterend', reserveMail(data)); return; }
-      err.textContent = (data && data.error) || 'Checkout could not start. Please try again.';
-    };
+  // Purchase: details are on the panel, so payment opens straight away
+  async function buyNow(order) {
+    var box = $('tickets'), btn = $('ev-purchase');
+    var v = function (id) { return $(id).value.trim(); };
+    var bad = function (id, msg) { box.querySelectorAll('.ev-tk-err').forEach(function (x) { x.remove(); }); $('ev-who').insertAdjacentHTML('beforeend', '<div class="ev-tk-err" role="alert">' + msg + '</div>'); $(id).focus(); $(id).setAttribute('aria-invalid', 'true'); };
+    ['ev-su-n', 'ev-su-e', 'ev-su-c'].forEach(function (id) { $(id).removeAttribute('aria-invalid'); });
+    var n = v('ev-su-n'), em = v('ev-su-e'), co = v('ev-su-c');
+    if (n.length < 2) return bad('ev-su-n', 'Please enter your full name.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return bad('ev-su-e', 'Please enter a valid email.');
+    if (co.length < 2) return bad('ev-su-c', 'Please enter your company or organisation.');
+    var label = btn.textContent; btn.disabled = true; btn.textContent = 'Opening secure checkout…';
+    var req = { event_id: CUR_EVENT.id, ticket_id: order.ticket_id, quantity: order.quantity, name: n, email: em, details: { company: co } };
+    var data = await callCheckout(req).catch(function (x) { return { error: x.message }; });
+    if (data && data.url) { location.href = data.url; return; }
+    btn.disabled = false; btn.textContent = label;
+    if (data && data.code === 'use_bank_transfer') {
+      var bt = $('ev-bt'), close = function () { bt.hidden = true; document.body.style.overflow = ''; try { btn.focus({ preventScroll: true }); } catch (x) {} };
+      $('ev-bt-x').onclick = close; bt.onclick = function (ev) { if (ev.target === bt) close(); };
+      bt.hidden = false; document.body.style.overflow = 'hidden';
+      bankReserve(req, order, close); return;
+    }
+    if (data && data.code === 'reserve_by_email') { box.insertAdjacentHTML('beforeend', reserveMail(data)); return; }
+    box.insertAdjacentHTML('beforeend', '<div class="ev-tk-err" role="alert">' + esc((data && data.error) || 'Checkout could not start. Please try again.') + '</div>');
   }
   // card unavailable but bank transfer on: reserve with the details already given and show payment instructions
   async function bankReserve(req, order, close) {
