@@ -136,7 +136,7 @@
     const ceo = OS.role === 'ceo_admin';
     // Legacy website / member / finance modules: CEO only
     document.querySelectorAll('#sidebar .nav-group').forEach(g => { if (g.id !== 'os-nav-group' && !ceo) g.style.display = 'none'; });
-    // Content editors: Insights, Events (with tickets) and Media only
+    // Content editors: Pages, Insights, Events (with tickets) and Media only
     if (!ceo && can('content.write')) contentScope();
     NAV.forEach(([id, , , area]) => {
       const b = document.querySelector(`[data-os-nav="${id}"]`); if (!b) return;
@@ -148,13 +148,13 @@
     const badge = document.querySelector('.sidebar-badge'); if (badge && OS.role) badge.textContent = roleLabel(OS.role);
   }
 
-  // Content editors (perm content.write): Insights, Events (with tickets) and Media only; deleting stays with the CEO
+  // Content editors (perm content.write): Pages, Insights, Events (with tickets) and Media only; deleting stays with the CEO
   function contentScope() {
     const blog = document.querySelector(`#sidebar [onclick="nav('blog')"]`), grp = blog && blog.closest('.nav-group');
     if (!grp) return;
     const apply = () => {
       grp.style.display = '';
-      grp.querySelectorAll('.nav-item').forEach(b => { const ok = /nav\('(blog|events|media)'\)/.test(b.getAttribute('onclick') || ''); if ((b.style.display === 'none') === ok) b.style.display = ok ? '' : 'none'; });
+      grp.querySelectorAll('.nav-item').forEach(b => { const ok = /nav\('(pages|blog|events|media)'\)/.test(b.getAttribute('onclick') || ''); if ((b.style.display === 'none') === ok) b.style.display = ok ? '' : 'none'; });
     };
     apply();
     if (!grp.dataset.scoped) { grp.dataset.scoped = '1'; new MutationObserver(apply).observe(grp, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] }); }
