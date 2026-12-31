@@ -137,7 +137,12 @@
     // Legacy website / member / finance modules: CEO only
     document.querySelectorAll('#sidebar .nav-group').forEach(g => { if (g.id !== 'os-nav-group' && !ceo) g.style.display = 'none'; });
     // Content editors: Pages, Insights, Events (with tickets) and Media only
-    if (!ceo && can('content.write')) contentScope();
+    if (!ceo) {
+      const keys = [];
+      if (can('content.write')) keys.push('pages', 'blog', 'events', 'media');
+      if (can('investors.read') || can('investors.write')) keys.push('investors');
+      if (keys.length) staffScope(keys);
+    }
     NAV.forEach(([id, , , area]) => {
       const b = document.querySelector(`[data-os-nav="${id}"]`); if (!b) return;
       const ok = !area || (area === 'opps' ? (can('opps.read_all') || can('opps.write') || can('referrals.read')) : area === 'companies' ? (can('companies.read_all') || can('companies.write') || can('opps.write') || can('referrals.read')) : (can('contacts.read_all') || can('contacts.write') || can('opps.write') || can('referrals.read')));
@@ -146,21 +151,33 @@
     document.querySelectorAll('[data-os-perm]').forEach(el => { el.style.display = el.getAttribute('data-os-perm').split('|').some(can) ? '' : 'none'; });
     const rb = document.querySelector(`#sidebar [onclick="nav('os-roles')"]`); if (rb) rb.style.display = ceo ? '' : 'none';
     const badge = document.querySelector('.sidebar-badge'); if (badge && OS.role) badge.textContent = roleLabel(OS.role);
+    document.querySelectorAll('.avatar-role, .lk-me-role').forEach(el => { if (OS.role) el.textContent = OS.role === 'ceo_admin' ? 'Super Admin' : roleLabel(OS.role); });
   }
 
   // Content editors (perm content.write): Pages, Insights, Events (with tickets) and Media only; deleting stays with the CEO
-  function contentScope() {
-    const blog = document.querySelector(`#sidebar [onclick="nav('blog')"]`), grp = blog && blog.closest('.nav-group');
-    if (!grp) return;
-    const apply = () => {
-      grp.style.display = '';
-      grp.querySelectorAll('.nav-item').forEach(b => { const ok = /nav\('(pages|blog|events|media)'\)/.test(b.getAttribute('onclick') || ''); if ((b.style.display === 'none') === ok) b.style.display = ok ? '' : 'none'; });
-    };
-    apply();
-    if (!grp.dataset.scoped) { grp.dataset.scoped = '1'; new MutationObserver(apply).observe(grp, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] }); }
-    document.body.classList.add('os-content-editor');
-    if (!document.getElementById('os-ce-css')) document.head.insertAdjacentHTML('beforeend', '<style id="os-ce-css">.os-content-editor [onclick*="deleteArticle"],.os-content-editor [onclick*="deleteEvent"],.os-content-editor [onclick*="deleteMedia"]{display:none!important}</style>');
-    ['deleteArticle', 'deleteEvent', 'deleteMedia'].forEach(f => { if (typeof window[f] === 'function' && !window[f].__ce) { const w = () => notify('Only the CEO can delete content. Unpublish it instead.', 'warn'); w.__ce = 1; window[f] = w; } });
+  // Non-CEO staff: show only the legacy menu items their permissions cover (content editors, investor database);
+  // deleting content stays with the CEO
+  function staffScope(keys) {
+    const re = new RegExp("nav\\('(" + keys.join('|') + ")'\\)");
+    const groups = new Set();
+    keys.forEach(k => { const b = document.querySelector(`#sidebar [onclick="nav('${k}')"]`); const g = b && b.closest('.nav-group'); if (g) groups.add(g); });
+    groups.forEach(grp => {
+      const apply = () => {
+        if (grp.style.display === 'none') grp.style.display = '';
+        grp.querySelectorAll('.nav-item').forEach(b => { const ok = re.test(b.getAttribute('onclick') || ''); if ((b.style.display === 'none') === ok) b.style.display = ok ? '' : 'none'; });
+      };
+      apply();
+      if (!grp.dataset.scoped) { grp.dataset.scoped = '1'; new MutationObserver(apply).observe(grp, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] }); }
+    });
+    if (keys.includes('blog')) {
+      document.body.classList.add('os-content-editor');
+      if (!document.getElementById('os-ce-css')) document.head.insertAdjacentHTML('beforeend', '<style id="os-ce-css">.os-content-editor [onclick*="deleteArticle"],.os-content-editor [onclick*="deleteEvent"],.os-content-editor [onclick*="deleteMedia"]{display:none!important}</style>');
+      ['deleteArticle', 'deleteEvent', 'deleteMedia'].forEach(f => { if (typeof window[f] === 'function' && !window[f].__ce) { const w = () => notify('Only the CEO can delete content. Unpublish it instead.', 'warn'); w.__ce = 1; window[f] = w; } });
+    }
+    if (keys.includes('investors')) {
+      document.body.classList.add('os-investor-editor');
+      if (!document.getElementById('os-ie-css')) document.head.insertAdjacentHTML('beforeend', '<style id="os-ie-css">.os-investor-editor [onclick*="deleteInvestor"],.os-investor-editor [onclick*="bulkDeleteInv"],.os-investor-editor [onclick*="invBulkDelete"],.os-investor-editor [onclick*="INTEL.delDoc"]{display:none!important}</style>');
+    }
   }
 
   // ── Loaders ───────────────────────────────────────────────────────────────
