@@ -141,6 +141,7 @@
       const keys = [];
       if (can('content.write')) keys.push('pages', 'blog', 'events', 'media');
       if (can('investors.read') || can('investors.write')) keys.push('investors');
+      if (can('companies.write') || can('companies.read_all')) keys.push('businesses');
       if (keys.length) staffScope(keys);
     }
     NAV.forEach(([id, , , area]) => {
@@ -177,6 +178,16 @@
     if (keys.includes('investors')) {
       document.body.classList.add('os-investor-editor');
       if (!document.getElementById('os-ie-css')) document.head.insertAdjacentHTML('beforeend', '<style id="os-ie-css">.os-investor-editor [onclick*="deleteInvestor"],.os-investor-editor [onclick*="bulkDeleteInv"],.os-investor-editor [onclick*="invBulkDelete"],.os-investor-editor [onclick*="INTEL.delDoc"]{display:none!important}</style>');
+    }
+    if (keys.includes('businesses')) {
+      document.body.classList.add('os-business-editor');
+      if (!document.getElementById('os-be-css')) document.head.insertAdjacentHTML('beforeend', '<style id="os-be-css">.os-business-editor [onclick*="deleteBusiness"],.os-business-editor [onclick*="deleteCompany"]{display:none!important}</style>');
+      // listing status (approve / publish) stays with the CEO; the database keeps it unchanged for staff edits
+      if (typeof window.openBusinessModal === 'function' && !window.openBusinessModal.__be) {
+        const o = window.openBusinessModal;
+        window.openBusinessModal = function () { const r = o.apply(this, arguments); setTimeout(() => { const st = document.getElementById('bm-status'); if (st) { st.disabled = true; st.title = 'Only the CEO can approve or change a listing status. New businesses are added as pending.'; } }, 0); return r; };
+        window.openBusinessModal.__be = 1;
+      }
     }
   }
 
